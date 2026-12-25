@@ -1,23 +1,29 @@
-# Ultimate Marvel vs. Capcom 2
+<p align="center">
+  <img src="docs/images/umvc2.png" alt="Ultimate Marvel vs. Capcom 2" width="405">
+</p>
 
-**[Download for Windows](https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-windows-0.3.2.zip) · [Download for Linux](https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-linux-0.3.2.tar.gz) · [Release notes](https://github.com/djultra64/UMVC2/releases/tag/0.3.2) · [Player guide](ports/port/dist/PLAYING.md)**
+<p align="center">
+  <a href="https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-windows-0.3.2.zip"><img src="docs/images/download-windows.svg" alt="Download 0.3.2 for Windows" width="244"></a>
+  &nbsp;
+  <a href="https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-linux-0.3.2.tar.gz"><img src="docs/images/download-linux.svg" alt="Download 0.3.2 for Linux" width="244"></a>
+</p>
 
-**Who’s your third?** Build a team from 60 fighters in local Ultimate, or play the classic 56-fighter game in MVC2 Original. This unofficial native PC port by [djultra64](https://github.com/djultra64) brings the Dreamcast game to Windows and Linux in 16:9.
+<p align="center">
+  <a href="https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png"><img src="docs/images/feature-poster.png" alt="Ultimate Marvel vs. Capcom 2 — 60 fighters in Ultimate Mode. New balance, fighters and stages. See below for setup, game modes, training, controls and online play." width="100%"></a>
+</p>
 
-> **Both Dreamcast discs are required for setup.** Bring your own copies of **Marvel vs. Capcom 2 (USA)** and **Capcom vs. SNK 2 (Japan)**. The downloads include the importer. No disc images, extracted game files or music are included.
-
-[![Maki and Yun on the widescreen Ultimate character select screen](docs/images/character-select.png)](https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png)
-
-[Download the full poster](https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png) · [Meet the four new fighters](ports/port/dist/PLAYING.md#extra-fighters) · [Explore the Ultimate changes](docs/ULTIMATE_REBALANCE.md#fighters)
-
-<details>
-<summary><strong>View the 0.3.2 feature poster</strong></summary>
-
-[![UMVC2 features, from the four new fighters and Ultimate balance changes to Training, customization and cross-platform Original matches](docs/images/feature-poster.png)](https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png)
-
-</details>
+<p align="center">
+  <a href="https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png">Full-resolution poster</a> ·
+  <a href="https://github.com/djultra64/UMVC2/releases/tag/0.3.2">Release notes</a> ·
+  <a href="ports/port/dist/PLAYING.md">Player guide</a> ·
+  <a href="docs/ULTIMATE_REBALANCE.md#fighters">Balance guide for all 56 returning fighters</a>
+</p>
 
 ## Start playing
+
+**Ultimate Marvel vs. Capcom 2** is an unofficial native PC port by [djultra64](https://github.com/djultra64). Play in 16:9 on Windows and Linux with 60 fighters in Ultimate Mode or the classic roster in MVC2 Original.
+
+> **Setup requires both Dreamcast discs.** Bring your own copies of **Marvel vs. Capcom 2 (USA)** and **Capcom vs. SNK 2 (Japan)**. Both downloads include the importer. No disc images, extracted game files or music are included.
 
 1. **Download 0.3.2** using one of the links above. Extract the entire archive into a folder you can write to.
 2. **Start the game** using the file for your system.
@@ -40,8 +46,7 @@ Both builds are 32-bit x86. On Linux, install the 32-bit driver for your chosen 
 |---|---|---|
 | Roster | 56 classic fighters | 56 returning fighters plus four unlockable newcomers |
 | Local play | Arcade, Versus, Training and Score Attack | Arcade, Versus and Training |
-| Team rules | Classic rules | Three different fighters per side, with an assist type for each |
-| Online play | Windows and Linux together | Local play only |
+| Online play | Windows and Linux together | **Coming soon** |
 
 In **Ultimate**, look for the badge under the timer. The changes cover all 56 returning fighters. Magneto’s fourth uninterrupted ROM starter gives the defender a way out. Storm earns less meter from repeated misses during a super jump. Sentinel takes more damage and his low laser stays blockable through its last active frames. Cable’s third consecutive airborne Hyper Viper Beam in the same combo deals less damage. [Read the full rebalance guide](docs/ULTIMATE_REBALANCE.md)
 
