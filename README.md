@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png"><img src="docs/images/umvc2-ride-0.3.2.png" alt="Are you ready to take a ride, again? Ultimate Marvel vs. Capcom 2 — 60 fighters in Ultimate Mode. New balance, fighters and stages. See below for setup, game modes, training, controls and online play." width="100%"></a>
+  <a href="https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png"><img src="docs/images/umvc2-features.png" alt="Are you ready to take a ride, again? Ultimate Marvel vs. Capcom 2 — 60 fighters in Ultimate Mode. New balance, fighters and stages. See below for setup, game modes, training, controls and online play." width="100%"></a>
 </p>
 
 <p align="center">
