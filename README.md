@@ -8,7 +8,14 @@
 
 [![Maki and Yun on the widescreen Ultimate character select screen](docs/images/character-select.png)](https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png)
 
-[View the full feature poster](https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png) · [Meet the four new fighters](ports/port/dist/PLAYING.md#extra-fighters) · [Explore the Ultimate changes](docs/ULTIMATE_REBALANCE.md#fighters)
+[Download the full poster](https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png) · [Meet the four new fighters](ports/port/dist/PLAYING.md#extra-fighters) · [Explore the Ultimate changes](docs/ULTIMATE_REBALANCE.md#fighters)
+
+<details>
+<summary><strong>View the 0.3.2 feature poster</strong></summary>
+
+[![UMVC2 features, from the four new fighters and Ultimate balance changes to Training, customization and cross-platform Original matches](docs/images/feature-poster.png)](https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-features-0.3.2.png)
+
+</details>
 
 ## Start playing
 
