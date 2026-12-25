@@ -1,0 +1,7 @@
+/build/
+/discos/
+/dist/
+/.superpowers/
+/rom/*
+!/rom/README
+__pycache__/

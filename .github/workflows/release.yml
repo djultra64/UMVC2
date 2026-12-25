@@ -1,0 +1,131 @@
+name: Release
+
+# Build candidates only. Keep reviewed release assets and their checksums intact.
+# The maintainer tests both archives, signs Linux and publishes the exact files.
+# The ROM-exact builds can't run here: SHC and Sega's SDK libraries can't be redistributed.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build, e.g. 0.3.2 (leave empty for this ref)
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        description: The packages' version
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # 32-bit: the game stores addresses in 32 bits
+  pc:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      SDL3_VERSION: 3.4.2
+      SDL3_SHA256: 7b8f0c5453ea68e7afc6bacb79c44b8492aa312fce712fb3be5a7b3ada393cb2
+    defaults:
+      run:
+        shell: msys2 {0}
+        working-directory: ports
+    steps:
+      - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        with:
+          msystem: MINGW32
+          update: false
+          install: >-
+            mingw-w64-i686-gcc
+            mingw-w64-i686-cmake
+            mingw-w64-i686-ninja
+            mingw-w64-i686-python
+            zip
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.tag || github.sha }}
+
+      - name: Get SDL3
+        working-directory: .
+        run: |
+          curl -fsSL -o sdl3.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/SDL3-devel-$SDL3_VERSION-mingw.tar.gz"
+          echo "$SDL3_SHA256  sdl3.tar.gz" | sha256sum -c
+          dir="$(cygpath -u "$RUNNER_TEMP")/sdl3"
+          mkdir -p "$dir"
+          tar -xzf sdl3.tar.gz -C "$dir" --strip-components=1
+          rm sdl3.tar.gz
+
+      - name: Build
+        env:
+          TAG: ${{ inputs.tag || inputs.version }}
+        run: |
+          version="${TAG:-${GITHUB_SHA::7}}"
+          cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc -DCMAKE_PREFIX_PATH="$(cygpath -m "$RUNNER_TEMP")/sdl3/i686-w64-mingw32" \
+            -DMVC2_VERSION="${version#v}"
+          ninja -C build
+
+      - name: Package
+        id: package
+        env:
+          TAG: ${{ inputs.tag || inputs.version }}
+        run: |
+          version="${TAG:-${GITHUB_SHA::7}}"
+          version="${version#v}"
+          cmake --install build --prefix build/installed
+          sh tools/windows/package.sh "$version" build/installed ../dist "$(cygpath -u "$RUNNER_TEMP")/sdl3/i686-w64-mingw32"
+          echo "name=umvc2-windows-$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: |
+            dist/${{ steps.package.outputs.name }}.zip
+            dist/${{ steps.package.outputs.name }}.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  # 32-bit x86, as the Windows build, in Debian bullseye's i386 toolchain (glibc 2.31)
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.tag || github.sha }}
+
+      - name: Build and package
+        id: package
+        env:
+          TAG: ${{ inputs.tag || inputs.version }}
+        run: |
+          version="${TAG:-${GITHUB_SHA::7}}"
+          version="${version#v}"
+          sh ports/tools/linux/build.sh "$version" dist
+          echo "name=umvc2-linux-$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: |
+            dist/${{ steps.package.outputs.name }}.tar.gz
+            dist/${{ steps.package.outputs.name }}.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  relay:
+    uses: ./.github/workflows/relay.yml
+    # relay.yml's own publish job asks for it, though it doesn't run here
+    permissions:
+      contents: write
+    with:
+      ref: ${{ inputs.tag || github.sha }}
+      version: ${{ inputs.tag || inputs.version }}

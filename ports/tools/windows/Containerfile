@@ -1,0 +1,15 @@
+# The Windows cross-build's toolchain: Debian trixie's mingw-w64 for i686 (posix threads: GekkoNet is C++20 and the
+# custom music uses pthreads) and SDL 3.4.2, the same archive as .github/workflows/release.yml
+#   podman build -t localhost/umvc2-mingw-i686 -f Containerfile .
+FROM docker.io/library/debian:trixie-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc-mingw-w64-i686-posix g++-mingw-w64-i686-posix \
+        binutils-mingw-w64-i686 mingw-w64-i686-dev cmake ninja-build python3 zip unzip file wget ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+RUN update-alternatives --set i686-w64-mingw32-gcc /usr/bin/i686-w64-mingw32-gcc-posix \
+    && update-alternatives --set i686-w64-mingw32-g++ /usr/bin/i686-w64-mingw32-g++-posix
+RUN wget -q -O /tmp/sdl3.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-3.4.2/SDL3-devel-3.4.2-mingw.tar.gz \
+    && echo "7b8f0c5453ea68e7afc6bacb79c44b8492aa312fce712fb3be5a7b3ada393cb2  /tmp/sdl3.tar.gz" | sha256sum -c \
+    && mkdir /opt/sdl3 && tar -xzf /tmp/sdl3.tar.gz -C /opt/sdl3 --strip-components=1 --no-same-owner \
+    && rm /tmp/sdl3.tar.gz
+WORKDIR /work

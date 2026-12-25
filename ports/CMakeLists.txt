@@ -1,0 +1,770 @@
+# Marvel vs. Capcom 2 (Dreamcast version) on Windows and Linux, from the decompilation (MVC2_DECOMP: by default
+# the folder above).
+#   cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc && ninja -C build    (MSYS2 mingw32; -DMVC2_SDL3=OFF: SDL2)
+#   sh tools/linux/build.sh VERSION OUTDIR                              (32-bit x86 Linux, in Docker)
+cmake_minimum_required(VERSION 3.21)
+project(umvc2_ports C)
+set(MVC2_VERSION "dev" CACHE STRING "Version reported by the PC game and Windows executable metadata")
+if(WIN32)
+    enable_language(RC)
+endif()
+
+set(PORT ${CMAKE_SOURCE_DIR}/port)
+get_filename_component(DEFAULT_DECOMP ${CMAKE_SOURCE_DIR}/.. ABSOLUTE)
+set(MVC2_DECOMP ${DEFAULT_DECOMP} CACHE PATH "the decompilation")
+set(GAME ${MVC2_DECOMP})
+if(EXISTS ${GAME}/pointers_dc.tsv)
+    set(POINTERS ${GAME})
+else()
+    set(POINTERS ${GAME}/build)
+endif()
+option(MVC2_SDL3 "the PC front end on SDL3, with the GPU renderer (OFF: SDL2)" ON)
+# two players over UDP with rollback or delay-based (port/net, GekkoNet in port/ext/gekkonet: C++20)
+option(MVC2_NETPLAY "netplay" ON)
+# Linux: netplay's code (port/net, GekkoNet, the relay) with ASan and UBSan, the game's own C without, for
+# tools/maint/net_attack.sh
+option(MVC2_NET_SAN "netplay's code with ASan and UBSan (Linux, tests)" OFF)
+set(NET_SAN)
+if(MVC2_NET_SAN)
+    set(NET_SAN -fsanitize=address,undefined -fno-omit-frame-pointer)
+endif()
+option(MVC2_DC_HOLD "the Dreamcast disc read into memory as the game starts (port/sdl/disc_hold.c)" ON)
+# test aids for the stages in 16:9 (MVC2_TESTX, MVC2_SKIP, MVC2_STAGEDUMP, ... in port/game/stage_wide.c, nl/nl_obj.c, nl/nl_sys.c);
+# MVC2_TESTX moves the fighters, so never in a build that is played
+option(MVC2_STAGE_DEBUG "environment test aids for the fight's stages" OFF)
+# the fight's state sent over UDP as OSC (port/sdl/osc.c, OSC.md)
+option(MVC2_OSC "the fight's state sent over UDP as OSC" ON)
+# Debian bullseye's gcc 10.2 made a loop into a memmove to the wrong place under -fwrapv: no loops made calls
+if(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION VERSION_LESS 11)
+    add_compile_options(-fno-tree-loop-distribute-patterns)
+endif()
+
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+    message(FATAL_ERROR "the game stores addresses in 32 bits: build for a 32-bit target (MSYS2 mingw32, or 32-bit x86 Linux)")
+endif()
+set(LINUX_X86 OFF)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86|i.86|AMD64")
+    set(LINUX_X86 ON)
+endif()
+if(NOT WIN32 AND NOT LINUX_X86)
+    message(FATAL_ERROR "port/sys has coroutines and division by zero for Windows (x86) and x86 Linux only")
+endif()
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+# where the host maps the game's 32 MB of main RAM: the SH-4's address
+set(RAM_BASE_DEFAULT 0x0C000000)
+set(RAM_SIZE_DEFAULT 0x02000000)
+set(MVC2_RAM_BASE ${RAM_BASE_DEFAULT} CACHE STRING "the host address of the game's main RAM (a multiple of 64 KB)")
+# 32 MB, the board's; 16 MB (0x01000000), the Dreamcast's, is enough for a build that runs only its program
+set(MVC2_RAM_SIZE ${RAM_SIZE_DEFAULT} CACHE STRING "the main RAM mapped: 0x02000000, or 0x01000000 for the Dreamcast alone")
+if(NOT MVC2_RAM_SIZE MATCHES "^0x0[12]000000$")
+    message(FATAL_ERROR "MVC2_RAM_SIZE ${MVC2_RAM_SIZE}: 0x02000000 or 0x01000000")
+endif()
+math(EXPR RAM_BASE "${MVC2_RAM_BASE}")
+math(EXPR RAM_BASE_LOW "${RAM_BASE} % 65536")
+math(EXPR RAM_END "${RAM_BASE} + ${MVC2_RAM_SIZE}")
+# moved, it may not overlap the SH-4's 0x0C000000 to 0x0E000000: the game tells a pointer not yet moved by its value
+if(NOT RAM_BASE_LOW EQUAL 0 OR RAM_BASE LESS 65536 OR RAM_BASE GREATER 2113929216 OR
+   (NOT RAM_BASE EQUAL 201326592 AND RAM_END GREATER 201326592 AND RAM_BASE LESS 234881024))
+    message(FATAL_ERROR "MVC2_RAM_BASE ${MVC2_RAM_BASE}: a multiple of 64 KB, the RAM below 0x80000000, and "
+                        "0x0C000000 or clear of 0x0C000000 to 0x0E000000")
+endif()
+add_compile_definitions(MVC2_RAM_BASE=${MVC2_RAM_BASE} MVC2_RAM_SIZE=${MVC2_RAM_SIZE})
+# no fused multiply-add: the same results on each CPU
+add_compile_options(-ffp-contract=off)
+# a fixed load address, so MVC2_RAM_BASE stays free for the game's RAM
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_compile_options(-fno-pie)
+    add_link_options(-no-pie)
+endif()
+# on x86 at Windows' address, its heap far below the RAM; on x86, 64-bit file offsets and inode
+# numbers (a stat on btrfs or a network share, or a disc image past 2 GB)
+if(LINUX_X86)
+    add_link_options(-Wl,-Ttext-segment=0x400000)
+endif()
+if(LINUX_X86)
+    add_compile_definitions(_FILE_OFFSET_BITS=64)
+endif()
+# Windows: the files netplay's id is made from stay as on Linux (an edit to one, and this build does not meet a Linux
+# one of the same version), so what they ask of Linux, or lack, is answered in files of its own: here the local music
+# and its page, and further on sdl/stage_music_win32.c and sdl/save_replace_win32.c. To be replaced by proper guards in
+# those files at the next version, when both platforms are rebuilt
+set(SAVE_REPLACE ${PORT}/sys/save_replace.c)
+if(WIN32)
+    set(SAVE_REPLACE ${PORT}/sdl/save_replace_win32.c)
+    include_directories(BEFORE ${PORT}/sdl/win32)
+    set_source_files_properties(${PORT}/dc/dc_adx.c ${GAME}/src/dc/dm0c_host.c ${GAME}/src/dc/dm0c_host_draw.c
+                                PROPERTIES COMPILE_DEFINITIONS __linux__=1)
+    set_source_files_properties(${GAME}/src/dc/dm0c_host_draw.c
+                                PROPERTIES COMPILE_OPTIONS "-include;${PORT}/sdl/win32/dm0c_host_draw.h")
+endif()
+# the game's C as SHC took it
+set(MVC2_GAME_OPT -O1 CACHE STRING "the game's C's optimization")
+set(GAME_OPTIONS
+    -std=gnu89 -fwrapv -fno-strict-aliasing -fsigned-char -w ${MVC2_GAME_OPT} -fno-delete-null-pointer-checks
+    -include ${PORT}/include/port_prefix.h
+    -fno-toplevel-reorder -fno-zero-initialized-in-bss)
+# floats in single precision, as the SH-4's: x87's wider ones round differently
+set(HOST_FLOAT -mfpmath=sse -msse2)
+list(APPEND GAME_OPTIONS -malign-data=abi ${HOST_FLOAT})
+# checks where the host can differ from the SH-4, logged to check.log (port/naomi/host_check.c)
+option(MVC2_CHECK "the game's C with gcc's float, shift, bounds and division checks" OFF)
+if(MVC2_CHECK)
+    list(APPEND GAME_OPTIONS -fsanitize=float-cast-overflow,shift-exponent,bounds,integer-divide-by-zero
+         -fsanitize-recover=all)
+endif()
+# every read and write the game makes, traced for finding rollback's smallest state (port/sys/mem_trace.c): a slow
+# build for tests. The thread sanitizer's calls, which come for every access, globals too; library copies go through
+# the link's wraps
+option(MVC2_MTRACE "the memory trace for rollback's smallest state" OFF)
+set(MTRACE_PORT)
+set(MTRACE_LINK)
+if(MVC2_MTRACE)
+    set(MTRACE_PARAMS -fsanitize=thread --param=tsan-instrument-func-entry-exit=0 -fno-builtin-memcpy
+        -fno-builtin-memmove -fno-builtin-memset -fno-builtin-memcmp -fno-builtin-strcpy -fno-builtin-strlen)
+    list(APPEND GAME_OPTIONS ${MTRACE_PARAMS})
+    set(MTRACE_PORT ${MTRACE_PARAMS} -DMVC2_MTRACE)
+    foreach(f memcpy memmove memset memcmp strcpy strncpy strcat strcmp strncmp strlen sprintf vsprintf)
+        list(APPEND MTRACE_LINK -Wl,--wrap=${f})
+    endforeach()
+endif()
+# a gap after each of the game's tables and a check at each read, logged to tables.log (port/naomi/host_tables.c)
+option(MVC2_CHECK_TABLES "the game's C with a gap after each table, to find reads past one" OFF)
+if(MVC2_CHECK_TABLES)
+    list(APPEND GAME_OPTIONS -g -fsanitize=kernel-address --param=asan-instrumentation-with-call-threshold=0
+         --param=asan-globals=1 --param=asan-stack=0 --param=asan-kernel-mem-intrinsic-prefix=1)
+endif()
+option(MVC2_FMAC "the sums SHC fused into one FMAC rounded once, as on the board (OFF: a multiply and an add, as Flycast Dojo plays Fightcade's replays)" ON)
+# Capcom's modules; shl23_00, at02_scene, pl_char, set05_05 go through wrappers (port/game/*_host.c)
+file(GLOB GAME_SOURCES ${GAME}/src/*.c)
+list(REMOVE_ITEM GAME_SOURCES ${GAME}/src/shl23_00.c ${GAME}/src/at02_scene.c ${GAME}/src/pl_char.c)
+# in its place in the list: the objects' order lays out their data
+list(TRANSFORM GAME_SOURCES REPLACE "^${GAME}/src/set05_05\\.c$" "${PORT}/game/set05_05_host.c")
+list(APPEND GAME_SOURCES ${PORT}/game/shl23_00_host.c ${PORT}/game/at02_scene_host.c ${PORT}/game/pl_char_host.c)
+# the fight's state for the OSC output and netplay's auto delay (its fights' set-ups), read by the program with its
+# own headers
+if(MVC2_OSC OR MVC2_NETPLAY)
+    list(APPEND GAME_SOURCES ${PORT}/game/fight.c)
+endif()
+set_source_files_properties(${PORT}/game/shl23_00_host.c ${PORT}/game/at02_scene_host.c ${PORT}/game/pl_char_host.c
+                            ${PORT}/game/set05_05_host.c PROPERTIES INCLUDE_DIRECTORIES ${GAME}/src)
+# sprite.c through port/game/sprite_host.c: no sprite unpacking on a replayed frame not drawn; disp.c through
+# port/game/disp_host.c: the fight's matrices made on it all the same
+list(TRANSFORM GAME_SOURCES REPLACE "^${GAME}/src/sprite\.c$" "${PORT}/game/sprite_host.c")
+list(TRANSFORM GAME_SOURCES REPLACE "^${GAME}/src/disp\.c$" "${PORT}/game/disp_host.c")
+set_source_files_properties(${PORT}/game/sprite_host.c ${PORT}/game/disp_host.c PROPERTIES INCLUDE_DIRECTORIES ${GAME}/src)
+# the host runs the game's main() as a coroutine
+set_source_files_properties(${GAME}/src/main.c PROPERTIES COMPILE_DEFINITIONS main=naomi_main)
+
+# the decomp's plain-C library modules
+set(LIB_SOURCES ${GAME}/src/lib/libnaomi/nlmath.c ${GAME}/src/lib/libnaomi/nlproj.c ${PORT}/nl/nl_work.c
+    ${PORT}/nl/nl_matha.c)
+add_library(mvc2_lib OBJECT ${LIB_SOURCES})
+target_include_directories(mvc2_lib PRIVATE ${GAME}/src/lib/libnaomi ${GAME}/include ${PORT}/include)
+target_compile_options(mvc2_lib PRIVATE ${GAME_OPTIONS})
+
+# the board and Sega's libraries
+set(NAOMI_SOURCES
+    ${PORT}/naomi/naomi_board.c
+    ${PORT}/sys/fmac_int.c
+    ${PORT}/naomi/nl_am.c
+    ${PORT}/nl/nl_xmtr.c
+    ${PORT}/nl/nl_tex.c
+    ${PORT}/nl/nl_lz.c
+    ${PORT}/nl/nl_sprite.c
+    ${PORT}/nl/nl_strip.c
+    ${PORT}/nl/nl_fog.c
+    ${PORT}/nl/nl_sys.c
+    ${PORT}/nl/nl_obj.c
+    ${PORT}/render/rd.c
+    ${PORT}/snd/arm7.c
+    ${PORT}/snd/aica.c
+    ${PORT}/snd/aica_dsp_jit.c
+    ${PORT}/snd/snd_drv.c
+    ${PORT}/snd/snd_nl.c)
+if(MVC2_CHECK)
+    list(APPEND NAOMI_SOURCES ${PORT}/naomi/host_check.c)
+endif()
+if(MVC2_CHECK_TABLES)
+    list(APPEND NAOMI_SOURCES ${PORT}/naomi/host_tables.c)
+endif()
+option(MVC2_GAMEZ "time the game's frame by its routines, frames run again apart (port/sys/gamez_host.c)" OFF)
+# MVC2_GAMEZ: the game programs' calls between modules to these through port/sys/gamez_wrap.c (its list, GAMEZ in
+# port/sys/gamez.h)
+set(GAMEZ_HOST_WRAPS)
+set(GAMEZ_HOST_SOURCES)
+if(MVC2_GAMEZ)
+    foreach(fn System_Main load_main sound_vsync key_repeat vms_check col_send GameMainMove all_work_move pl_work_move
+               scr_move stage_frame pl_hit_work_set bg_move fog_set hit_ck0 vs_sys_move flash_move disp_prio_clr
+               pl_work_disp game_disp sprite_disp sprite_tex_set lz_unpack Work_move work_list_disp)
+        list(APPEND GAMEZ_HOST_WRAPS -Wl,--wrap=${fn})
+    endforeach()
+    set(GAMEZ_HOST_SOURCES ${PORT}/sys/gamez_wrap.c)
+    add_compile_definitions(MVC2_GAMEZ)
+endif()
+set(HOST_SOURCES ${PORT}/render/rd_soft.c)
+if(MVC2_SDL3)
+    list(APPEND HOST_SOURCES ${PORT}/render/rd_gpu.c)
+endif()
+if(WIN32)
+    set(SYS_SOURCES ${PORT}/sys/coro_win32.c ${PORT}/sys/divzero_win32.c)
+else()
+    set(SYS_SOURCES ${PORT}/sys/coro_i386.c ${PORT}/sys/divzero_i386.c)
+endif()
+# Menu typography is called by the game and kept outside both restart spans.
+add_library(mvc2_menu_type OBJECT ${PORT}/sdl/menu_type.c ${PORT}/sdl/disc_type.c)
+target_include_directories(mvc2_menu_type PRIVATE ${PORT}/include ${PORT}/render)
+target_compile_options(mvc2_menu_type PRIVATE -O2 -Wall ${HOST_FLOAT})
+set(FRONT_SOURCES ${SAVE_REPLACE} ${PORT}/sdl/main_sdl.c ${PORT}/sdl/hunt.c ${PORT}/sdl/start.c ${PORT}/sdl/input_sdl.c ${PORT}/sdl/menu_sdl.c ${PORT}/sdl/options_host.c ${PORT}/sdl/lobby_kit.c
+    ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/diag.c ${PORT}/sdl/update_check.c ${PORT}/game/stage_wide.c
+    ${PORT}/game/stage_fill_desert.c ${PORT}/game/stage_fill_factory.c ${PORT}/game/stage_fill_carnival.c ${PORT}/game/stage_fill_swamp.c
+    ${PORT}/game/stage_fill_cave.c ${PORT}/game/stage_fill_river.c
+    ${PORT}/game/stage_fill_ship.c ${PORT}/game/training_menu.c ${PORT}/game/stage_fill_cvs2.c ${PORT}/game/stage_fill_fire.c ${PORT}/game/stage_fill_cvs2training.c ${PORT}/game/stage_fill_shanghai.c ${PORT}/game/stage_fill_osaka.c
+    ${PORT}/game/stage_fill_kinderdijk.c ${PORT}/game/stage_fill_barentsburg.c ${PORT}/game/stage_fill_newyork.c
+    ${PORT}/game/stage_fill_osakastorm.c ${PORT}/game/stage_fill_nairobi.c ${PORT}/game/stage_fill_london.c)
+if(MVC2_DC_HOLD)
+    list(APPEND FRONT_SOURCES ${PORT}/sdl/disc_hold.c)
+    add_compile_definitions(MVC2_DC_HOLD)
+endif()
+# the data folder of the player's disc files and the first start's screens that fill it; kept out of the restart spans
+# (disc_hold.c's thread reads the folder's list across a restart)
+list(APPEND FRONT_SOURCES ${PORT}/dc/dc_vfs.c ${PORT}/dc/dc_vfs_image.c ${PORT}/dc/setup_discs.c
+    ${PORT}/sdl/setup_screen.c ${PORT}/sdl/setup_view.c)
+if(MVC2_STAGE_DEBUG)
+    add_compile_definitions(MVC2_STAGE_DEBUG)
+endif()
+if(MVC2_OSC)
+    list(APPEND FRONT_SOURCES ${PORT}/sdl/osc.c)
+endif()
+if(WIN32)
+    list(APPEND FRONT_SOURCES ${PORT}/sdl/console_win32.c ${PORT}/sdl/display_win32.c)
+endif()
+if(MVC2_SDL3)
+    # OpenGL's fixed function (rd_gl1), where SDL_GPU has neither Vulkan nor Direct3D 12
+    list(APPEND FRONT_SOURCES ${PORT}/sdl/gl_sdl.c ${PORT}/render/rd_gl1.c ${PORT}/render/rd_gl1_tex.c)
+    if(WIN32)
+        list(APPEND FRONT_SOURCES ${PORT}/sdl/wasapi_win32.c)   # the sound in WASAPI's exclusive mode
+    endif()
+endif()
+add_library(mvc2_port OBJECT ${NAOMI_SOURCES} ${HOST_SOURCES})
+target_include_directories(mvc2_port PRIVATE ${PORT}/include ${PORT}/sys ${PORT}/render ${PORT}/nl ${PORT}/snd)
+# the library routines take the game's own types from its headers
+set_source_files_properties(${PORT}/naomi/nl_am.c PROPERTIES INCLUDE_DIRECTORIES ${GAME}/include)
+set_source_files_properties(${PORT}/nl/nl_tex.c ${PORT}/nl/nl_obj.c PROPERTIES COMPILE_DEFINITIONS MVC2_LOCAL_COLORS)
+target_compile_options(mvc2_port PRIVATE -O2 -std=gnu17 -fwrapv -fno-strict-aliasing -fsigned-char -Wall ${HOST_FLOAT}
+                       ${MTRACE_PORT})
+if(MVC2_SDL3)
+    find_package(SDL3 REQUIRED CONFIG)
+    set(SDL_LIBS SDL3::SDL3)
+    target_compile_definitions(mvc2_port PRIVATE RD_SDL3)
+    target_link_libraries(mvc2_port PRIVATE SDL3::SDL3)
+else()
+    find_package(SDL2 REQUIRED)
+    set(SDL_LIBS SDL2::SDL2main SDL2::SDL2)
+    target_link_libraries(mvc2_port PRIVATE SDL2::SDL2)
+endif()
+# the coroutines and the division by zero, which keep their state when the rest starts again; and the game's state
+# for rollback, which outlasts a restart too
+add_library(mvc2_sys OBJECT ${SYS_SOURCES} ${PORT}/naomi/naomi_state.c ${PORT}/naomi/state_min.c ${PORT}/naomi/state_undo.c
+            ${PORT}/sys/state_watch.c)
+target_include_directories(mvc2_sys PRIVATE ${PORT}/include ${PORT}/sys)
+target_compile_options(mvc2_sys PRIVATE -O2 -std=gnu17 -Wall ${HOST_FLOAT})
+if(MVC2_MTRACE)
+    target_sources(mvc2_sys PRIVATE ${PORT}/sys/mem_trace.c)
+endif()
+if(MVC2_GAMEZ)
+    target_sources(mvc2_sys PRIVATE ${PORT}/sys/gamez_host.c)
+endif()
+# the names that bracket a relocatable's .data and .bss, linked first and last in it (port/sys/restart.c)
+add_library(mvc2_span_begin OBJECT ${PORT}/game/span_begin.c)
+add_library(mvc2_span_end OBJECT ${PORT}/game/span_end.c)
+
+# A program: the game's objects, what gen_host finds they use and nothing defines (the program's data,
+# filled from the user's image at start-up, aliases into it, fixed buffers, and stubs for the library
+# routines the port lacks), all made one relocatable (ld -r -d) in which only NAME_program stays global
+# (objcopy -G). What it uses and does not define binds to the host, and two programs can share one
+# executable. The names it keeps in place become NAME.name, and the executable's link gives their addresses.
+set(GEN ${CMAKE_BINARY_DIR}/gen)
+# One catalog drives the host profiles and the DC-only installation callbacks.
+set(ULTIMATE_FIGHTERS kyosuke vega yun maki)
+set(FIGHTER_CATALOG "")
+foreach(key IN LISTS ULTIMATE_FIGHTERS)
+    string(APPEND FIGHTER_CATALOG "FIGHTER(${key})\n")
+    list(APPEND FIGHTER_PROFILES ${PORT}/sdl/${key}.c)
+endforeach()
+file(GENERATE OUTPUT ${GEN}/fighter_catalog.inc CONTENT "${FIGHTER_CATALOG}")
+# Compile just the original lettering into filtered views. The other
+# parts of the logo still come from the player's disc.
+file(GLOB BADGE CONFIGURE_DEPENDS ${GAME}/docs/design/ultimate.glb)
+add_custom_command(OUTPUT ${GEN}/ultimate.c
+    COMMAND Python3::Interpreter ${PORT}/tools/ultimate.py ${GEN}/ultimate.c ${BADGE}
+    DEPENDS ${PORT}/tools/ultimate.py ${BADGE}
+    VERBATIM)
+list(APPEND FRONT_SOURCES ${GEN}/ultimate.c ${PORT}/sdl/ultimate.c)
+# the game's code id (port/tools/game_id.py): every file that shapes how the game plays, on every host
+file(GLOB_RECURSE ID_GAME CONFIGURE_DEPENDS ${GAME}/src/*.c ${GAME}/src/*.h ${GAME}/include/*.h)
+list(FILTER ID_GAME EXCLUDE REGEX "^${GAME}/src/lib/")
+file(GLOB ID_LIB CONFIGURE_DEPENDS ${GAME}/src/lib/libnaomi/nlmath.c ${GAME}/src/lib/libnaomi/nlproj.c
+     ${GAME}/src/lib/libnaomi/*.h ${GAME}/symbols_dc.txt ${GAME}/mvc2dc.sub)
+file(GLOB ID_POINTERS CONFIGURE_DEPENDS ${POINTERS}/pointers_dc.tsv)
+file(GLOB ID_PORT CONFIGURE_DEPENDS ${PORT}/game/*.c ${PORT}/naomi/*.c ${PORT}/nl/*.c ${PORT}/snd/*.c ${PORT}/dc/*.c
+     ${PORT}/sys/*.c ${PORT}/include/*.h ${PORT}/data/*.tsv ${PORT}/tools/fmac.py ${PORT}/tools/gen_host.py)
+# The extra characters build their moves and attacks on the host.
+list(APPEND ID_PORT ${FIGHTER_PROFILES} ${PORT}/sdl/fighter_pack.c
+     ${PORT}/sdl/vega_layers.inc ${PORT}/sdl/vega_attacks.inc ${PORT}/sdl/yun_attacks.inc
+     ${PORT}/sdl/maki_attacks.inc)
+set(ID_ROWS)
+foreach(f ${ID_GAME} ${ID_LIB})
+    string(APPEND ID_ROWS "game\t${GAME}\t${f}\n")
+endforeach()
+foreach(f ${ID_POINTERS})
+    string(APPEND ID_ROWS "pointers\t${POINTERS}\t${f}\n")
+endforeach()
+foreach(f ${ID_PORT})
+    string(APPEND ID_ROWS "port\t${PORT}\t${f}\n")
+endforeach()
+file(WRITE ${GEN}/game_id_files.txt "${ID_ROWS}")
+add_custom_command(OUTPUT ${GEN}/game_id.h
+    COMMAND Python3::Interpreter ${PORT}/tools/game_id.py ${GEN}/game_id.h ${GEN}/game_id_files.txt
+    DEPENDS ${ID_GAME} ${ID_LIB} ${ID_POINTERS} ${ID_PORT} ${GEN}/game_id_files.txt ${PORT}/tools/game_id.py
+    COMMENT "Hashing the game's code for its id")
+add_custom_target(mvc2_game_id DEPENDS ${GEN}/game_id.h)
+if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 4)
+    set(UNDERSCORE --underscore)
+    set(SYM_PREFIX _)
+endif()
+function(mvc2_program NAME)
+    cmake_parse_arguments(P "" "PROGRAM" "SOURCES;DEFINITIONS;HOST;LOCAL" ${ARGN})
+    set(OUT ${GEN}/${NAME})
+    # host copies of some modules (port/tools/fmac.py): the sums SHC fused into FMACs as FMAC( a, b, c )
+    set(SITES ${PORT}/data/fmac_${P_PROGRAM}.tsv)
+    if(NOT MVC2_FMAC)
+        set(SITES ${OUT}/fmac_none.tsv)
+        file(WRITE ${SITES} "")
+    endif()
+    # and on every host, the calls whose arguments SHC's code takes in an order gcc may not (port/data/arg_order.tsv)
+    # and the reads past a table that need the board's word after it, the arguments a call leaves out that the
+    # board's register holds, and a module's declarations made the routine's own, as the board's code converts
+    # (port/data/board_reads.tsv, its addresses from the program's map), and the locals a routine reads without
+    # setting them (mostly the z of a position it gives an effect), zero here where the board had what its stack
+    # held, so that every host and both sides of a netplay session read the same (port/data/unset_locals.tsv)
+    set(EDITS ${PORT}/data/arg_order.tsv ${PORT}/data/board_reads.tsv ${PORT}/data/unset_locals.tsv)
+    set(MAP ${GAME}/symbols_dc.txt)
+    file(STRINGS ${SITES} ROWS)
+    foreach(e ${EDITS})
+        file(STRINGS ${e} MORE)
+        list(APPEND ROWS ${MORE})
+    endforeach()
+    list(TRANSFORM ROWS REPLACE "	.*" "")
+    if(ROWS)
+        set(SOURCES)
+        foreach(s ${P_SOURCES})
+            get_filename_component(stem ${s} NAME_WE)
+            get_filename_component(dir ${s} DIRECTORY)
+            # a wrapper (port/game/*_host.c) is copied beside the module's copy, so that it includes that
+            string(REGEX REPLACE "_host$" "" module ${stem})
+            if(module IN_LIST ROWS)
+                set(from ${s})
+                if(NOT module STREQUAL stem)
+                    set(from ${GAME}/src/${module}.c)
+                endif()
+                add_custom_command(OUTPUT ${OUT}/fmac/${module}.c
+                    COMMAND Python3::Interpreter ${PORT}/tools/fmac.py rewrite ${SITES} ${from} ${OUT}/fmac/${module}.c
+                            --symbols=${MAP} ${EDITS}
+                    DEPENDS ${from} ${SITES} ${EDITS} ${MAP} ${PORT}/tools/fmac.py)
+                if(NOT module STREQUAL stem)
+                    add_custom_command(OUTPUT ${OUT}/fmac/${stem}.c
+                        COMMAND ${CMAKE_COMMAND} -E copy ${s} ${OUT}/fmac/${stem}.c
+                        DEPENDS ${s} ${OUT}/fmac/${module}.c)
+                endif()
+                set_source_files_properties(${OUT}/fmac/${stem}.c PROPERTIES INCLUDE_DIRECTORIES "${dir};${GAME}/src")
+                set(s ${OUT}/fmac/${stem}.c)
+            endif()
+            list(APPEND SOURCES ${s})
+        endforeach()
+        set(P_SOURCES ${SOURCES})
+    endif()
+    add_library(${NAME}_game OBJECT ${P_SOURCES})
+    target_include_directories(${NAME}_game PRIVATE ${GAME}/include ${PORT}/include)
+    target_compile_options(${NAME}_game PRIVATE ${GAME_OPTIONS})
+    target_compile_definitions(${NAME}_game PRIVATE ${P_DEFINITIONS})
+    set(HOST_DIRS)
+    set(HOST_OBJECTS)
+    set(LOCAL_OBJECTS)
+    # LOCAL: host routines of this program alone, linked into its relocatable with the game
+    if(P_LOCAL)
+        add_library(${NAME}_local OBJECT ${P_LOCAL})
+        target_include_directories(${NAME}_local PRIVATE ${PORT}/include ${GAME}/include)
+        target_compile_options(${NAME}_local PRIVATE -O2 -std=gnu17 -fwrapv -fno-strict-aliasing -fsigned-char -Wall
+                               ${HOST_FLOAT} ${MTRACE_PORT})
+        list(APPEND P_HOST ${NAME}_local)
+        set(LOCAL_OBJECTS "$<JOIN:$<TARGET_OBJECTS:${NAME}_local>,\n>\n")
+    endif()
+    foreach(h ${P_HOST})
+        list(APPEND HOST_DIRS ${CMAKE_BINARY_DIR}/CMakeFiles/${h}.dir)
+        list(APPEND HOST_OBJECTS $<TARGET_OBJECTS:${h}>)
+    endforeach()
+    add_custom_command(OUTPUT ${OUT}/host_data.c ${OUT}/host_stubs.c ${OUT}/host_defsyms.rsp ${OUT}/host_rename.txt
+        COMMAND Python3::Interpreter ${PORT}/tools/gen_host.py ${GAME} ${CMAKE_NM} ${OUT}
+                ${CMAKE_BINARY_DIR}/CMakeFiles/${NAME}_game.dir ${HOST_DIRS} --program=${P_PROGRAM} --prefix=${NAME}
+                --ram-base=${MVC2_RAM_BASE} ${UNDERSCORE}
+        DEPENDS ${NAME}_game ${P_HOST} $<TARGET_OBJECTS:${NAME}_game> ${HOST_OBJECTS} ${PORT}/tools/gen_host.py
+                ${PORT}/data/stub_values.tsv
+                ${GAME}/symbols_dc.txt ${GAME}/mvc2dc.sub ${POINTERS}/pointers_dc.tsv
+        COMMENT "Finding what the ${P_PROGRAM} program uses that nothing defines")
+    # the main loop's calls to the drawing go through port/game/draw_wrap.c, which skips them on replayed frames
+    set(P_WRAPS -Wl,--wrap=SysTrans,--wrap=SysTrans2,--wrap=SysTransSet ${GAMEZ_HOST_WRAPS})
+    add_library(${NAME}_gen OBJECT ${OUT}/host_data.c ${OUT}/host_stubs.c ${PORT}/game/program.c
+                ${PORT}/game/draw_wrap.c ${GAMEZ_HOST_SOURCES})
+    target_include_directories(${NAME}_gen PRIVATE ${PORT}/include)
+    target_compile_options(${NAME}_gen PRIVATE -w)
+    target_compile_definitions(${NAME}_gen PRIVATE PROGRAM=${NAME}_program)
+    if(MVC2_OSC OR MVC2_NETPLAY)
+        target_compile_definitions(${NAME}_gen PRIVATE PROGRAM_FIGHT=host_fight)
+    endif()
+    file(GENERATE OUTPUT ${OUT}/objects.rsp
+         CONTENT "$<TARGET_OBJECTS:mvc2_span_begin>\n$<JOIN:$<TARGET_OBJECTS:${NAME}_game>,\n>\n$<JOIN:$<TARGET_OBJECTS:${NAME}_gen>,\n>\n${LOCAL_OBJECTS}$<TARGET_OBJECTS:mvc2_span_end>\n")
+    set(FIGHTER_EXPORTS)
+    if(NAME STREQUAL "dc")
+        list(APPEND FIGHTER_EXPORTS -G ${SYM_PREFIX}host_fighter_id)
+        foreach(key IN LISTS ULTIMATE_FIGHTERS)
+            list(APPEND FIGHTER_EXPORTS -G ${SYM_PREFIX}${key}_tbl_set -G ${SYM_PREFIX}${key}_cpu)
+        endforeach()
+    endif()
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/${NAME}.o
+        COMMAND ${CMAKE_C_COMPILER} -r -nostdlib -Wl,-d ${P_WRAPS} @${OUT}/objects.rsp -o ${OUT}/all.o
+        COMMAND ${CMAKE_OBJCOPY} --redefine-syms=${OUT}/host_rename.txt -G ${SYM_PREFIX}${NAME}_program ${FIGHTER_EXPORTS}
+                ${OUT}/all.o ${CMAKE_BINARY_DIR}/${NAME}.o
+        DEPENDS ${NAME}_game ${NAME}_gen $<TARGET_OBJECTS:${NAME}_game> $<TARGET_OBJECTS:${NAME}_gen>
+                mvc2_span_begin mvc2_span_end $<TARGET_OBJECTS:mvc2_span_begin> $<TARGET_OBJECTS:mvc2_span_end>
+                ${OUT}/host_rename.txt ${OUT}/objects.rsp
+        COMMENT "Making the ${P_PROGRAM} program one relocatable")
+    set_source_files_properties(${CMAKE_BINARY_DIR}/${NAME}.o PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+    # its names, for the state checksum that every host makes the same (port/tools/state_syms.py)
+    add_custom_command(OUTPUT ${OUT}/state_syms.c
+        COMMAND Python3::Interpreter ${PORT}/tools/state_syms.py ${CMAKE_NM} ${OUT}/state_syms.c ${NAME}
+                ${CMAKE_BINARY_DIR}/${NAME}.o ${OUT}/objects.rsp
+        DEPENDS ${CMAKE_BINARY_DIR}/${NAME}.o ${PORT}/tools/state_syms.py
+        COMMENT "Listing the ${P_PROGRAM} program's names for the state checksum")
+endfunction()
+
+# the Dreamcast's (USA disc): the same modules with its switches, src/dc's in place of their namesakes and
+# its own beside them, but not its start-up (strt2.c) or Sega's library modules (src/dc/lib)
+file(GLOB DC_ONLY_SOURCES ${GAME}/src/dc/*.c)
+list(REMOVE_ITEM DC_ONLY_SOURCES ${GAME}/src/dc/strt2.c)
+set(DC_SOURCES ${GAME_SOURCES})
+foreach(f ${DC_ONLY_SOURCES})
+    get_filename_component(n ${f} NAME)
+    list(REMOVE_ITEM DC_SOURCES ${GAME}/src/${n})
+endforeach()
+list(APPEND DC_SOURCES ${DC_ONLY_SOURCES})
+# Keep per-match state in the game's saved data span, outside the disc's work records.
+set(ULTIMATE_SOURCES ${PORT}/game/ultimate_combat.c ${PORT}/game/ultimate_routes.c
+    ${PORT}/game/ultimate_powers.c ${PORT}/game/ultimate_landing.c ${PORT}/game/ultimate_projectiles.c)
+set_source_files_properties(${ULTIMATE_SOURCES} PROPERTIES COMPILE_OPTIONS "-std=gnu17")
+list(APPEND DC_SOURCES ${ULTIMATE_SOURCES})
+
+set(TRAINING_SOURCES ${PORT}/game/training_damage.c ${PORT}/game/training_inputs.c
+    ${PORT}/game/training_boxes.c ${PORT}/game/training_replay.c ${PORT}/game/training_tools.c)
+set_source_files_properties(${TRAINING_SOURCES} PROPERTIES COMPILE_OPTIONS "-std=gnu17")
+list(APPEND DC_SOURCES ${TRAINING_SOURCES})
+# what the Dreamcast adds to the board and the libraries: the disc, Shinobi and the music's player
+add_library(mvc2_dc OBJECT ${PORT}/dc/dc_board.c ${PORT}/dc/dc_gd.c ${PORT}/dc/dc_shinobi.c ${PORT}/dc/dc_adx.c
+            ${PORT}/dc/dc_vmu.c ${PORT}/game/port_session.c ${PORT}/game/port_menu.c
+            ${PORT}/game/team_roster.c ${PORT}/game/team_rules.c ${PORT}/game/team_select.c
+            ${PORT}/game/team_match.c ${PORT}/game/team_cpu.c ${PORT}/game/fighter_cpu.c)
+target_include_directories(mvc2_dc PRIVATE ${PORT}/include ${GAME}/include ${PORT}/snd)
+target_compile_options(mvc2_dc PRIVATE -O2 -std=gnu17 -fwrapv -fno-strict-aliasing -fsigned-char -Wall ${HOST_FLOAT}
+                       ${MTRACE_PORT})
+mvc2_program(dc PROGRAM dc SOURCES ${DC_SOURCES} DEFINITIONS TARGET_DC BUILD_DATE=20000529
+             HOST mvc2_port mvc2_lib mvc2_dc mvc2_menu_type)
+target_sources(mvc2_dc PRIVATE ${PORT}/dc/dc_image.c)
+# libchdr (port/ext/libchdr), for a disc image in a CHD: its codecs, with dr_flac, and its own LZMA, miniz and zstd;
+# only the sectors' data is read, so no ECC, subcode or CRC
+set(CHDR ${PORT}/ext/libchdr)
+file(GLOB CHDR_SOURCES ${CHDR}/src/*.c)
+add_library(mvc2_chdr STATIC ${CHDR_SOURCES} ${CHDR}/deps/lzma-26.02/src/LzmaDec.c ${CHDR}/deps/miniz-3.1.2/miniz.c
+            ${CHDR}/deps/zstd-1.5.7/zstddeclib.c)
+target_compile_definitions(mvc2_chdr PRIVATE MINIZ_NO_ARCHIVE_APIS MINIZ_NO_DEFLATE_APIS MINIZ_NO_STDIO MINIZ_NO_TIME
+                           WANT_RAW_DATA_SECTOR=0 WANT_SUBCODE=0 VERIFY_BLOCK_CRC=0 LOWRAM_TARGET=0)
+target_compile_options(mvc2_chdr PRIVATE -O2 -w ${HOST_FLOAT})
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PORT}/dist/update_key.pub")
+    file(READ "${PORT}/dist/update_key.pub" UMVC2_UPDATE_KEY)
+    string(STRIP "${UMVC2_UPDATE_KEY}" UMVC2_UPDATE_KEY)
+    string(LENGTH "${UMVC2_UPDATE_KEY}" key_length)
+    if(NOT key_length EQUAL 64 OR NOT UMVC2_UPDATE_KEY MATCHES "^[0-9a-f]+$")
+        message(FATAL_ERROR "port/dist/update_key.pub must contain a 32-byte hexadecimal public key")
+    endif()
+    add_library(mvc2_update STATIC ${PORT}/sdl/update_data.c ${PORT}/sdl/update_fetch.c ${PORT}/sdl/update_install.c
+        ${PORT}/ext/monocypher/monocypher.c ${PORT}/ext/monocypher/monocypher-ed25519.c)
+    target_include_directories(mvc2_update PUBLIC ${PORT}/sdl PRIVATE ${PORT}/ext/monocypher ${CHDR}/deps/miniz-3.1.2)
+    target_compile_definitions(mvc2_update PRIVATE _FILE_OFFSET_BITS=64)
+    target_compile_options(mvc2_update PRIVATE -O2 -Wall ${HOST_FLOAT})
+    target_link_libraries(mvc2_update PRIVATE mvc2_chdr)
+endif()
+if(MVC2_NETPLAY)
+    enable_language(CXX)
+    set(GEKKO ${PORT}/ext/gekkonet)
+    file(GLOB GEKKO_SOURCES ${GEKKO}/src/*.cpp)
+    add_library(mvc2_gekkonet STATIC ${GEKKO_SOURCES})
+    target_compile_features(mvc2_gekkonet PRIVATE cxx_std_20)
+    target_include_directories(mvc2_gekkonet PUBLIC ${GEKKO}/include
+                               PRIVATE ${GEKKO}/include/private ${GEKKO}/thirdparty)
+    # its packets go through port/net/net_udp.c, not asio
+    target_compile_definitions(mvc2_gekkonet PUBLIC GEKKONET_STATIC GEKKONET_NO_ASIO PRIVATE NDEBUG)
+    target_compile_options(mvc2_gekkonet PRIVATE -O2 -w ${NET_SAN})
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 11)
+        target_compile_options(mvc2_gekkonet PRIVATE -include ${PORT}/net/bit_cast.h)
+    endif()
+    if(WIN32)
+        target_link_libraries(mvc2_gekkonet PUBLIC ws2_32 iphlpapi)
+    endif()
+    # the relay a host may go through (port/relay), for a server of anyone's
+    add_executable(umvc2-relay ${PORT}/relay/umvc2_relay.c)
+    target_include_directories(umvc2-relay PRIVATE ${PORT}/net ${GEKKO}/include)
+    target_compile_options(umvc2-relay PRIVATE -O2 -Wall ${NET_SAN})
+    target_link_options(umvc2-relay PRIVATE ${NET_SAN})
+    if(WIN32)
+        target_link_libraries(umvc2-relay PRIVATE ws2_32)
+    endif()
+    # port/net/test_net_delay.c, built when asked: two sessions on a made-up clock, so GekkoNet again, on that clock
+    add_library(test_net_gekkonet STATIC EXCLUDE_FROM_ALL ${GEKKO_SOURCES})
+    target_compile_features(test_net_gekkonet PRIVATE cxx_std_20)
+    target_include_directories(test_net_gekkonet PUBLIC ${GEKKO}/include
+                               PRIVATE ${GEKKO}/include/private ${GEKKO}/thirdparty)
+    target_compile_definitions(test_net_gekkonet PUBLIC GEKKONET_STATIC GEKKONET_NO_ASIO PRIVATE NDEBUG)
+    target_compile_options(test_net_gekkonet PRIVATE -O2 -w "SHELL:-include ${PORT}/net/test_net_clock.h")
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 11)
+        target_compile_options(test_net_gekkonet PRIVATE "SHELL:-include ${PORT}/net/bit_cast.h")
+    endif()
+    add_executable(test_net_delay EXCLUDE_FROM_ALL ${PORT}/net/test_net_delay.c)
+    target_compile_options(test_net_delay PRIVATE -O2 -Wall)
+    target_link_libraries(test_net_delay PRIVATE test_net_gekkonet $<$<NOT:$<BOOL:${WIN32}>>:m>)
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR WIN32)
+    # The examples stay inside the program. No extra files in the player's music folders.
+    add_custom_command(OUTPUT ${GEN}/music_icons.inc
+        COMMAND Python3::Interpreter ${PORT}/tools/embed.py ${PORT}/data/music_icons.png ${GEN}/music_icons.inc
+        DEPENDS ${PORT}/tools/embed.py ${PORT}/data/music_icons.png
+        VERBATIM)
+    # Both the game and the test subdirectory compile music_menu.c. Order
+    # them after the same generator, even when building just the test.
+    add_custom_target(mvc2_music_icons DEPENDS ${GEN}/music_icons.inc)
+endif()
+
+# the executable: the host and the Dreamcast program
+function(mvc2_executable TARGET)
+    set(HOST_LIBS mvc2_port mvc2_lib mvc2_dc)
+    set(OBJECTS ${CMAKE_BINARY_DIR}/${TARGET}_host.o $<TARGET_OBJECTS:mvc2_sys> ${CMAKE_BINARY_DIR}/dc.o)
+    if(MVC2_NETPLAY)
+        list(APPEND OBJECTS ${GEN}/dc/state_syms.c)     # netplay's checksum alone needs the names
+    endif()
+    # the host's layers as one relocatable too, between the span names (renamed host_span_*), so that
+    # their data can be put back as it started
+    set(HOST_RSP ${GEN}/${TARGET}_host.rsp)
+    set(HOST_CONTENT "$<TARGET_OBJECTS:mvc2_span_begin>\n")
+    set(HOST_DEPENDS mvc2_span_begin mvc2_span_end $<TARGET_OBJECTS:mvc2_span_begin> $<TARGET_OBJECTS:mvc2_span_end>)
+    foreach(h ${HOST_LIBS})
+        string(APPEND HOST_CONTENT "$<JOIN:$<TARGET_OBJECTS:${h}>,\n>\n")
+        list(APPEND HOST_DEPENDS ${h} $<TARGET_OBJECTS:${h}>)
+    endforeach()
+    string(APPEND HOST_CONTENT "$<TARGET_OBJECTS:mvc2_span_end>\n")
+    file(GENERATE OUTPUT ${HOST_RSP} CONTENT "${HOST_CONTENT}")
+    set(RENAME)
+    foreach(s data_begin data_end bss_begin bss_end)
+        list(APPEND RENAME --redefine-sym ${SYM_PREFIX}span_${s}=${SYM_PREFIX}host_span_${s})
+    endforeach()
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/${TARGET}_host.o
+        COMMAND ${CMAKE_C_COMPILER} -r -nostdlib @${HOST_RSP} -o ${GEN}/${TARGET}_host_all.o
+        COMMAND ${CMAKE_OBJCOPY} ${RENAME} ${GEN}/${TARGET}_host_all.o ${CMAKE_BINARY_DIR}/${TARGET}_host.o
+        DEPENDS ${HOST_DEPENDS} ${HOST_RSP}
+        COMMENT "Making the host's layers one relocatable for ${TARGET}")
+    set_source_files_properties(${CMAKE_BINARY_DIR}/${TARGET}_host.o PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+    add_executable(${TARGET} ${OBJECTS} $<TARGET_OBJECTS:mvc2_menu_type> ${FRONT_SOURCES} ${PORT}/sys/restart.c ${PORT}/naomi/state_syms.c)
+    target_link_options(${TARGET} PRIVATE ${MTRACE_LINK})
+    target_include_directories(${TARGET} PRIVATE ${PORT}/include ${PORT}/render ${PORT}/snd)
+    target_sources(${TARGET} PRIVATE ${PORT}/sdl/stage_mods.c ${PORT}/sdl/stage_pack.c
+                   ${PORT}/sdl/stage_audio.c ${PORT}/sdl/stage_audio_vfs.c
+                   ${PORT}/sdl/fighter_mods.c ${PORT}/sdl/fighter_pack.c ${PORT}/sdl/fighter_audio.c ${PORT}/game/fighter_roster.c
+                   ${FIGHTER_PROFILES} ${PORT}/sdl/fighter_art.c)
+    target_include_directories(${TARGET} PRIVATE ${GEN})
+    target_sources(${TARGET} PRIVATE ${PORT}/sdl/team_hud.c ${PORT}/sdl/team_cursor.c
+        ${PORT}/sdl/training_hud.c ${PORT}/sdl/training_inputs_hud.c ${PORT}/sdl/training_boxes_view.c)
+    target_sources(${TARGET} PRIVATE ${PORT}/sdl/color_store.c ${PORT}/sdl/color_preview.c
+                   ${PORT}/sdl/color_display.c ${PORT}/sdl/color_editor.c ${PORT}/sdl/color_ui.c
+                   ${PORT}/sdl/color_portrait.c ${PORT}/sdl/color_pick.c)
+    set_source_files_properties(${PORT}/sdl/color_store.c ${PORT}/sdl/color_preview.c ${PORT}/sdl/color_portrait.c
+                                PROPERTIES INCLUDE_DIRECTORIES ${GAME}/include)
+    # Keep the worker outside the simulation and restart spans.
+    if(WIN32)
+        target_sources(${TARGET} PRIVATE ${PORT}/sdl/stage_music_win32.c ${PORT}/sdl/music_menu.c)
+    else()
+        target_sources(${TARGET} PRIVATE ${PORT}/snd/stage_music.c ${PORT}/sdl/music_menu.c)
+    endif()
+    add_dependencies(${TARGET} mvc2_music_icons)
+    target_link_libraries(${TARGET} PRIVATE pthread)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        target_link_libraries(${TARGET} PRIVATE mvc2_update)
+        target_compile_definitions(${TARGET} PRIVATE UMVC2_UPDATE_KEY="${UMVC2_UPDATE_KEY}")
+    endif()
+    target_compile_definitions(${TARGET} PRIVATE MVC2_DC UMVC2_VERSION="${MVC2_VERSION}")
+    if(MVC2_OSC)
+        target_compile_definitions(${TARGET} PRIVATE MVC2_OSC)
+        if(WIN32)
+            target_link_libraries(${TARGET} PRIVATE ws2_32)
+        else()
+            target_link_libraries(${TARGET} PRIVATE pthread)
+        endif()
+    endif()
+    target_link_libraries(${TARGET} PRIVATE mvc2_chdr)
+    if(MVC2_NETPLAY)
+        set(NET_SOURCES ${PORT}/net/net_play.c ${PORT}/net/net_udp.c ${PORT}/net/net_code.c ${PORT}/net/net_relay.c
+            ${PORT}/ext/monocypher/monocypher.c)
+        target_sources(${TARGET} PRIVATE ${PORT}/sdl/netplay.c ${PORT}/sdl/netmenu_sdl.c ${NET_SOURCES})
+        if(MVC2_NET_SAN)
+            set_source_files_properties(${NET_SOURCES} ${PORT}/sdl/netplay.c PROPERTIES COMPILE_OPTIONS "${NET_SAN}")
+            target_link_options(${TARGET} PRIVATE ${NET_SAN})
+        endif()
+        target_include_directories(${TARGET} PRIVATE ${PORT}/net ${PORT}/ext/monocypher ${GEN})
+        add_dependencies(${TARGET} mvc2_game_id)
+        target_compile_definitions(${TARGET} PRIVATE MVC2_NETPLAY)
+        target_link_libraries(${TARGET} PRIVATE mvc2_gekkonet)
+        target_link_options(${TARGET} PRIVATE -static-libstdc++ -static-libgcc)
+    endif()
+    target_compile_options(${TARGET} PRIVATE -O2 -std=gnu17 -Wall ${HOST_FLOAT})
+    # the addresses of the names the program keeps in place (dc.sys_font_thd)
+    target_link_options(${TARGET} PRIVATE @${GEN}/dc/host_defsyms.rsp)
+    set_property(TARGET ${TARGET} APPEND PROPERTY LINK_DEPENDS ${GEN}/dc/host_defsyms.rsp)
+    target_link_libraries(${TARGET} PRIVATE ${SDL_LIBS} m)
+    if(NOT WIN32)
+        target_link_libraries(${TARGET} PRIVATE ${CMAKE_DL_LIBS} pthread)    # diag.c's dladdr and its thread
+    endif()
+    if(MVC2_SDL3)
+        target_compile_definitions(${TARGET} PRIVATE MVC2_SDL3 RD_SDL3)
+    endif()
+    if(WIN32)
+        # no console of its own (console_win32.c)
+        set_target_properties(${TARGET} PROPERTIES WIN32_EXECUTABLE ON)
+        if(MVC2_SDL3)
+            target_link_libraries(${TARGET} PRIVATE ole32)    # WASAPI (wasapi_win32.c)
+        endif()
+        # loaded at a random address (ASLR), well below the RAM at MVC2_RAM_BASE
+        target_link_options(${TARGET} PRIVATE -Wl,--dynamicbase
+            -Wl,--major-os-version,6,--minor-os-version,0,--major-subsystem-version,6,--minor-subsystem-version,0
+            -Wl,--nxcompat,--tsaware)
+        # 4 GB of addresses on 64-bit Windows, not 2: the GPU driver's room at large frames
+        target_link_options(${TARGET} PRIVATE -Wl,--large-address-aware)
+        # the icon and the version that Explorer shows, and the manifest
+        set(RC_DESCRIPTION "Ultimate Marvel Vs. Capcom 2")
+        set(RC_ICON ${PORT}/sdl/umvc2.ico)
+        set(RC_MANIFEST ${CMAKE_BINARY_DIR}/${TARGET}.manifest)
+        set(RC_V1 0)
+        set(RC_V2 0)
+        set(RC_V3 0)
+        if(MVC2_VERSION MATCHES "^v?([0-9]+)\\.([0-9]+)(\\.([0-9]+))?")
+            set(RC_V1 ${CMAKE_MATCH_1})
+            set(RC_V2 ${CMAKE_MATCH_2})
+            if(CMAKE_MATCH_4)
+                set(RC_V3 ${CMAKE_MATCH_4})
+            endif()
+        endif()
+        configure_file(${PORT}/sdl/umvc2.manifest ${RC_MANIFEST} @ONLY)
+        configure_file(${PORT}/sdl/umvc2.rc.in ${CMAKE_BINARY_DIR}/${TARGET}.rc @ONLY)
+        target_sources(${TARGET} PRIVATE ${CMAKE_BINARY_DIR}/${TARGET}.rc)
+        set_property(SOURCE ${CMAKE_BINARY_DIR}/${TARGET}.rc APPEND PROPERTY OBJECT_DEPENDS ${RC_ICON} ${RC_MANIFEST})
+    endif()
+    if(LINUX_X86 AND MVC2_SDL3)
+        # SDL beside the executable
+        set_target_properties(${TARGET} PROPERTIES INSTALL_RPATH "$ORIGIN")
+    endif()
+endfunction()
+
+mvc2_executable(umvc2)
+
+# cmake --install BUILD --prefix FOLDER: the executable, SDL's DLL (on x86 Linux its .so), PLAYING.md and
+# umvc2.cfg (unless there is one)
+if(WIN32)
+    get_filename_component(TOOL_BIN ${CMAKE_C_COMPILER} DIRECTORY)
+    set(DLL_DIRS ${TOOL_BIN})
+    if(TARGET SDL3::SDL3-shared)
+        get_target_property(SDL_DLL SDL3::SDL3-shared LOCATION)
+        get_filename_component(SDL_BIN ${SDL_DLL} DIRECTORY)
+        list(PREPEND DLL_DIRS ${SDL_BIN})
+    endif()
+    if(CMAKE_CROSSCOMPILING)
+        # install()'s own RUNTIME_DEPENDENCIES refuses a cross build: the same with file(GET_RUNTIME_DEPENDENCIES),
+        # through the toolchain's objdump. Windows' own DLLs are the ones no folder here has
+        install(TARGETS umvc2 RUNTIME DESTINATION .)
+        foreach(d ${CMAKE_FIND_ROOT_PATH})
+            list(APPEND DLL_DIRS ${d}/bin ${d}/lib)
+        endforeach()
+        install(CODE "set(CMAKE_GET_RUNTIME_DEPENDENCIES_PLATFORM windows+pe)
+set(CMAKE_GET_RUNTIME_DEPENDENCIES_TOOL objdump)
+set(CMAKE_GET_RUNTIME_DEPENDENCIES_COMMAND \"${CMAKE_OBJDUMP}\")
+file(GET_RUNTIME_DEPENDENCIES EXECUTABLES \"$<TARGET_FILE:umvc2>\" DIRECTORIES ${DLL_DIRS}
+     RESOLVED_DEPENDENCIES_VAR dlls UNRESOLVED_DEPENDENCIES_VAR system_dlls)
+# it looks them up in lower case, which a case-sensitive disk does not find (SDL3.dll)
+foreach(name IN LISTS system_dlls)
+    foreach(dir ${DLL_DIRS})
+        if(EXISTS \"\${dir}/\${name}\")
+            list(APPEND dlls \"\${dir}/\${name}\")
+            list(REMOVE_ITEM system_dlls \"\${name}\")
+            break()
+        endif()
+    endforeach()
+endforeach()
+message(STATUS \"Windows' own DLLs: \${system_dlls}\")
+file(INSTALL \${dlls} DESTINATION \"\${CMAKE_INSTALL_PREFIX}\")")
+    else()
+        install(TARGETS umvc2
+                RUNTIME_DEPENDENCIES
+                    DIRECTORIES ${DLL_DIRS}
+                    PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-"
+                    POST_EXCLUDE_REGEXES "[Ss][Yy][Ss][Tt][Ee][Mm]32" "[Ss][Yy][Ss][Ww][Oo][Ww]64"
+                RUNTIME DESTINATION .)
+    endif()
+else()
+    install(TARGETS umvc2 RUNTIME DESTINATION .)
+    if(LINUX_X86 AND TARGET SDL3::SDL3-shared)
+        get_target_property(SDL_CONFIGS SDL3::SDL3-shared IMPORTED_CONFIGURATIONS)
+        list(GET SDL_CONFIGS 0 SDL_CONFIG)
+        get_target_property(SDL_SO SDL3::SDL3-shared IMPORTED_LOCATION_${SDL_CONFIG})
+        get_target_property(SDL_SONAME SDL3::SDL3-shared IMPORTED_SONAME_${SDL_CONFIG})
+        install(FILES ${SDL_SO} DESTINATION . RENAME ${SDL_SONAME})
+    endif()
+endif()
+install(FILES ${PORT}/dist/PLAYING.md DESTINATION .)
+if(MVC2_SDL3)
+    install(FILES ${PORT}/dist/recomplauncher.json DESTINATION .)
+    install(DIRECTORY DESTINATION mods/stages)
+endif()
+if(LINUX_X86 OR WIN32)
+    install(DIRECTORY DESTINATION mods/fighters)
+    install(DIRECTORY DESTINATION mods/music/stages)
+    install(FILES ${PORT}/ext/dr_libs/LICENSE DESTINATION licenses RENAME dr_libs.txt)
+    install(FILES ${CHDR}/LICENSE.txt DESTINATION licenses RENAME libchdr.txt)
+    install(FILES ${CHDR}/deps/lzma-26.02/LICENSE DESTINATION licenses RENAME lzma.txt)
+    install(FILES ${CHDR}/deps/miniz-3.1.2/LICENSE DESTINATION licenses RENAME miniz.txt)
+    install(FILES ${CHDR}/deps/zstd-1.5.7/LICENSE DESTINATION licenses RENAME zstd.txt)
+endif()
+if(MVC2_NETPLAY)
+    install(FILES ${GEKKO}/LICENSE DESTINATION licenses RENAME GekkoNet.txt)
+    install(FILES ${GEKKO}/thirdparty/zpp/LICENSE DESTINATION licenses RENAME zpp_bits.txt)
+endif()
+if(MVC2_NETPLAY OR TARGET mvc2_update)
+    install(FILES ${PORT}/ext/monocypher/LICENCE.md DESTINATION licenses RENAME Monocypher.txt)
+endif()
+if(TARGET umvc2-relay)
+    install(TARGETS umvc2-relay RUNTIME DESTINATION .)
+endif()
+install(CODE "if(NOT EXISTS \"\${CMAKE_INSTALL_PREFIX}/umvc2.cfg\" AND NOT EXISTS \"\${CMAKE_INSTALL_PREFIX}/mvc2.cfg\")
+    file(INSTALL \"${PORT}/dist/umvc2.cfg\" DESTINATION \"\${CMAKE_INSTALL_PREFIX}\")
+endif()")
+
+# Keep test binaries out of normal builds and the installed game.
+option(BUILD_TESTING "Build the PC port's disc-free regression tests" OFF)
+if(BUILD_TESTING)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

@@ -1,0 +1,249 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Ultimate Marvel Vs. Capcom 2",
+  "inputs": [
+    {
+      "id": "mvc2",
+      "label": "Your Marvel vs. Capcom 2 USA Dreamcast disc (.chd, .gdi, .cue or .iso)",
+      "help": "An image of your own USA disc: a .chd, a .gdi with its tracks, a .cue with its .bin tracks, or an .iso of track 3.",
+      "role": "disc",
+      "formats": [
+        { "type": "file", "extensions": ["chd", "gdi", "cue", "iso", "bin"] },
+        { "type": "folder" }
+      ]
+    },
+    {
+      "id": "cvs2",
+      "label": "Your Capcom vs. SNK 2 Japan Dreamcast disc (.chd, .gdi, .cue or .iso)",
+      "help": "Required for Kyosuke, Vega, Yun and Maki in Ultimate and for the full stage and music collection. Choose your Japanese Dreamcast disc image or its extracted files.",
+      "role": "disc",
+      "formats": [
+        { "type": "file", "extensions": ["chd", "gdi", "cue", "iso", "bin"] },
+        { "type": "folder" }
+      ]
+    }
+  ],
+  "start": {
+    "program": ["umvc2.exe", "umvc2-i686.AppImage", "umvc2"]
+  },
+  "prepare": {
+    "program": ["umvc2.exe", "umvc2-i686.AppImage", "umvc2"],
+    "args": ["--prepare", "--disc={input:mvc2}", "--cvs2-disc={input:cvs2}"],
+    "label": "Your discs' files, sorted into the game's folder",
+    "done": [
+      "{data}/manifest.txt", "{data}/system/1ST_READ.BIN",
+      "{data}/fighters/cvs2_PL25PAK.BIN", "{data}/fighters/cvs2_PL25_TBL.BIN",
+      "{data}/fighters/cvs2_PL25_HIT.BIN", "{data}/fighters/cvs2_PL25_FAC.BIN",
+      "{data}/sounds/cvs2_SND_PL25.BIN",
+      "{data}/fighters/cvs2_PL08PAK.BIN", "{data}/fighters/cvs2_PL08_TBL.BIN",
+      "{data}/fighters/cvs2_PL08_HIT.BIN", "{data}/fighters/cvs2_PL08_FAC.BIN",
+      "{data}/sounds/cvs2_SND_PL08.BIN",
+      "{data}/fighters/cvs2_PL2CPAK.BIN", "{data}/fighters/cvs2_PL2C_TBL.BIN",
+      "{data}/fighters/cvs2_PL2C_HIT.BIN", "{data}/fighters/cvs2_PL2C_FAC.BIN",
+      "{data}/sounds/cvs2_SND_PL2C.BIN",
+      "{data}/fighters/cvs2_PL24PAK.BIN", "{data}/fighters/cvs2_PL24_TBL.BIN",
+      "{data}/fighters/cvs2_PL24_HIT.BIN", "{data}/fighters/cvs2_PL24_FAC.BIN",
+      "{data}/sounds/cvs2_SND_PL24.BIN", "{data}/stages/cvs2_STG0ATEX.BIN"
+    ],
+    "keeps_copy": true
+  },
+  "config": [
+    { "id": "main", "format": "ini", "file": [{ "path": "{data}/umvc2.cfg" }] }
+  ],
+  "settings": [
+    {
+      "id": "fullscreen", "label": "Full screen", "group": "Display",
+      "help": "Desktop keeps your screen's mode. Exclusive picks a display mode of its own (240 or 120 Hz where your screen has them).",
+      "choices": [
+        { "label": "Window", "set": { "fullscreen": "off" } },
+        { "label": "Desktop", "set": { "fullscreen": "desktop" } },
+        { "label": "Exclusive", "set": { "fullscreen": "exclusive" } }
+      ],
+      "defaults": { "fullscreen": "off" }
+    },
+    {
+      "id": "scale", "label": "Scaling", "group": "Display",
+      "help": "Aspect fills the window at 16:9. Integer keeps every pixel an even size.",
+      "choices": [
+        { "label": "Aspect", "set": { "scale": "aspect" } },
+        { "label": "Integer", "set": { "scale": "integer" } }
+      ],
+      "defaults": { "scale": "aspect" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Display",
+      "choices": [
+        { "label": "Auto", "set": { "vsync": "auto" } },
+        { "label": "On", "set": { "vsync": "on" } },
+        { "label": "Off", "set": { "vsync": "off" } }
+      ],
+      "defaults": { "vsync": "auto" }
+    },
+    {
+      "id": "resolution", "label": "Resolution", "group": "Display",
+      "help": "How many times 854 by 480 the picture is drawn at. Auto follows the window.",
+      "choices": [
+        { "label": "Auto", "set": { "resolution": "auto" } },
+        { "label": "1x", "set": { "resolution": "1" } },
+        { "label": "2x", "set": { "resolution": "2" } },
+        { "label": "3x", "set": { "resolution": "3" } },
+        { "label": "4x", "set": { "resolution": "4" } },
+        { "label": "6x", "set": { "resolution": "6" } }
+      ],
+      "defaults": { "resolution": "auto" }
+    },
+    {
+      "id": "aa", "label": "Anti-aliasing", "group": "Display",
+      "help": "Draws 1 to 4 times larger again and filters it down.",
+      "choices": [
+        { "label": "Off", "set": { "aa": "1" } },
+        { "label": "2x", "set": { "aa": "2" } },
+        { "label": "3x", "set": { "aa": "3" } },
+        { "label": "4x", "set": { "aa": "4" } }
+      ],
+      "defaults": { "aa": "1" }
+    },
+    {
+      "id": "sprites", "label": "Sprite filtering", "group": "Display",
+      "choices": [
+        { "label": "Sharp", "set": { "sprites": "sharp" } },
+        { "label": "Smooth", "set": { "sprites": "smooth" } },
+        { "label": "Pixel", "set": { "sprites": "pixel" } },
+        { "label": "Arcade", "set": { "sprites": "arcade" } },
+        { "label": "Texel", "set": { "sprites": "texel" } }
+      ],
+      "defaults": { "sprites": "sharp" }
+    },
+    {
+      "id": "rate", "label": "Frame rate", "group": "Display", "advanced": true,
+      "help": "Dreamcast is the console's own 59.94. Arcade is the NAOMI board's 59.79.",
+      "choices": [
+        { "label": "Dreamcast", "set": { "rate": "dc" } },
+        { "label": "Arcade (31 kHz)", "set": { "rate": "arcade" } },
+        { "label": "Arcade (15 kHz)", "set": { "rate": "arcade15" } },
+        { "label": "60 Hz", "set": { "rate": "60" } }
+      ],
+      "defaults": { "rate": "dc" }
+    },
+    {
+      "id": "renderer", "label": "Renderer", "group": "Display", "advanced": true,
+      "help": "GPU is the default. Use OpenGL or Software only if the GPU one fails on your PC.",
+      "choices": [
+        { "label": "GPU", "set": { "renderer": "gpu" } },
+        { "label": "OpenGL", "set": { "renderer": "gl" } },
+        { "label": "Software", "set": { "renderer": "soft" } }
+      ],
+      "defaults": { "renderer": "gpu" }
+    },
+    {
+      "id": "volume", "label": "Volume", "group": "Sound",
+      "slider": { "key": "volume", "min": 0, "max": 100, "step": 5, "format": "%d" },
+      "defaults": { "volume": "100" }
+    },
+    {
+      "id": "stage_effects", "label": "Stage effects", "group": "Sound",
+      "help": "Turns off the stage's own sounds (ships, storms, crowds). Music, voices and fighters' sounds stay.",
+      "choices": [
+        { "label": "On", "set": { "stage effects": "on" } },
+        { "label": "Off", "set": { "stage effects": "off" } }
+      ],
+      "defaults": { "stage effects": "on" }
+    },
+    {
+      "id": "audio_exclusive", "label": "Exclusive sound (Windows)", "group": "Sound", "advanced": true,
+      "help": "For the least delay. Other programs are silent while the game holds the sound output.",
+      "choices": [
+        { "label": "On", "set": { "audio_exclusive": "on" } },
+        { "label": "Off", "set": { "audio_exclusive": "off" } }
+      ],
+      "defaults": { "audio_exclusive": "off" }
+    },
+    {
+      "id": "p1_family", "label": "Player 1 buttons", "group": "Controls",
+      "help": "Auto reads the controller. Pick a family to force its button names.",
+      "choices": [
+        { "label": "Auto", "set": { "p1 controller family": "auto" } },
+        { "label": "Xbox", "set": { "p1 controller family": "xbox" } },
+        { "label": "PlayStation", "set": { "p1 controller family": "playstation" } },
+        { "label": "Switch", "set": { "p1 controller family": "switch" } }
+      ],
+      "defaults": { "p1 controller family": "auto" }
+    },
+    {
+      "id": "p2_family", "label": "Player 2 buttons", "group": "Controls",
+      "choices": [
+        { "label": "Auto", "set": { "p2 controller family": "auto" } },
+        { "label": "Xbox", "set": { "p2 controller family": "xbox" } },
+        { "label": "PlayStation", "set": { "p2 controller family": "playstation" } },
+        { "label": "Switch", "set": { "p2 controller family": "switch" } }
+      ],
+      "defaults": { "p2 controller family": "auto" }
+    },
+    {
+      "id": "unlock", "label": "Unlock everything", "group": "Game", "advanced": true,
+      "help": "Temporary access outside Arcade Original. Extra fighters are exclusive to local Ultimate.",
+      "choices": [
+        { "label": "Off", "set": { "unlock": "off" } },
+        { "label": "All", "set": { "unlock": "all" } }
+      ],
+      "defaults": { "unlock": "off" }
+    },
+    {
+      "id": "net_mode", "label": "Netplay mode", "group": "Online", "advanced": true,
+      "choices": [
+        { "label": "Rollback", "set": { "net_mode": "rollback" } },
+        { "label": "Delay", "set": { "net_mode": "delay" } }
+      ],
+      "defaults": { "net_mode": "rollback" }
+    },
+    {
+      "id": "net_delay", "label": "Input delay", "group": "Online", "advanced": true,
+      "choices": [
+        { "label": "Auto", "set": { "net_delay": "auto" } },
+        { "label": "Prefer delay", "set": { "net_delay": "auto_delay" } },
+        { "label": "Prefer rollback", "set": { "net_delay": "auto_rollback" } },
+        { "label": "1 frame", "set": { "net_delay": "1" } },
+        { "label": "2 frames", "set": { "net_delay": "2" } },
+        { "label": "3 frames", "set": { "net_delay": "3" } }
+      ],
+      "defaults": { "net_delay": "auto" }
+    },
+    {
+      "id": "log", "label": "Write a log", "group": "Game", "advanced": true,
+      "help": "umvc2.log goes with the report when the game crashes.",
+      "choices": [
+        { "label": "On", "set": { "log": "on" } },
+        { "label": "Off", "set": { "log": "off" } }
+      ],
+      "defaults": { "log": "on" }
+    }
+  ],
+  "groups": [{ "id": "Online", "advanced": true }],
+  "saves": ["{data}/savegame.bin", "{data}/umvc2_colors.json", "{data}/umvc2.cfg"],
+  "folders": {
+    "game": [{ "path": "{data}" }],
+    "logs": [{ "path": "{data}" }],
+    "mods": [{ "path": "{data}/mods" }],
+    "music": [{ "path": "{data}/mods/music" }],
+    "stages": [{ "path": "{data}/mods/stages" }],
+    "data": [{ "path": "{data}" }]
+  },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "open": "mods" },
+    { "id": "music", "label": "Open Music Mods Folder", "open": "music" },
+    { "id": "stages", "label": "Open Stage Mods Folder", "open": "stages" },
+    { "id": "data", "label": "Open Saves and Settings Folder", "open": "data" }
+  ],
+  "exit_codes": {
+    "0": "ok",
+    "1": "The game stopped before it could start or could not write its save. Open the log from Manage, or press Set Up again.",
+    "2": "Setup could not read the selected disc. Check the region and provide all tracks.",
+    "3": "The game's disc files are missing or incomplete. Press Set Up and select the requested Dreamcast disc.",
+    "4": "Setup could not save the game files. Check free space and write access to the data folder."
+  },
+  "system": {
+    "windows": { "version": "10" },
+    "linux": { "glibc": "2.31" }
+  }
+}

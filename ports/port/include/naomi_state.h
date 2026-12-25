@@ -1,0 +1,138 @@
+/*
+ * naomi_state.h  The game's state between frames, saved and loaded whole (naomi_state.c), for rollback
+ */
+
+#ifndef NAOMI_STATE_H
+#define NAOMI_STATE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "naomi_host.h"
+#include "naomi_input.h"
+
+/* a piece of the host's data that the game's frames read or write, listed by the layer that holds it */
+typedef void (*STATE_ADD)(void* p, size_t n, const char* name);
+void board_state(STATE_ADD add);        /* naomi_board.c */
+void nla_state(STATE_ADD add);          /* nl_am.c */
+void nl_state(STATE_ADD add);           /* nl_xmtr.c: the library's own work */
+void nl_state_min(STATE_ADD add, STATE_ADD drawn);  /* the same, what the drawing sets through drawn */
+void nl_matrices(const void** p, size_t* n);    /* the game's matrix stack, given to nlInitMatrix */
+void dc_state(STATE_ADD add);           /* port/dc: Shinobi's and the disc's */
+void dc_pads_state(STATE_ADD add);
+void dc_vmu_state(STATE_ADD add);
+void session_state(STATE_ADD add);      /* rules and both local team drafts */
+void snd_state(STATE_ADD add);          /* snd_nl.c: the packs' places, which the game reads back */
+void dc_adx_state(STATE_ADD add);       /* dc_adx.c: what the game asked of the music player */
+void dc_adx_settle(void);
+extern void (*state_program)(STATE_ADD add);    /* the running program's own (dc_init sets dc_state) */
+void dc_state_loaded(void);
+extern void (*state_loaded)(void);              /* after a load: the host's side made to follow it */
+extern void (*state_settle)(void);              /* before each frame not run again: the host's side made to follow
+                                                   the frames run again */
+/* set in a frame that read the ROM or opened, closed or read a disc file (STATE_READ: a load back past it needs all
+   of main RAM kept), or started a read another thread finishes (STATE_READ_ASYNC: no load goes back past it) */
+#define STATE_READ 1
+#define STATE_READ_ASYNC 2
+extern int state_barrier;
+int state_stops(void);                  /* the frame just run is one no load may go back past */
+
+/* the game's stack where it waits for the vertical blank (naomi_board.c) */
+void board_state_on(void);              /* before the game starts: it then waits where a load can put it back */
+int board_waited(void);                 /* the game has waited where a load can put it back */
+size_t board_stack_used(void);
+size_t board_stack_save(void* to);
+void board_stack_load(const void* from, size_t n);
+const HOST_PROGRAM* board_program(void);
+extern int board_resim;                 /* frames run again after a load: none drawn */
+extern int board_resim_draws;           /* the last of them before a frame shown: SysTrans run (draw_wrap.c) */
+int board_drawn(void);                  /* 0 on a replayed frame that isn't drawn */
+extern unsigned board_runs;             /* frames run, again or not (not in the state) */
+extern int board_flush;                 /* denormals flushed to zero: -1 as MVC2_FLUSH says (on unless 0) */
+
+/* one of the game's names in its program's data or bss (port/tools/state_syms.py), for a checksum that every host
+   makes the same: its id from its module and name, its place in the span and its room */
+typedef struct {
+    uint32_t id, bss, off, size;
+} STATE_SYM;
+const STATE_SYM* state_syms(const HOST_PROGRAM* p, unsigned* n);   /* state_syms.c, the executable's programs' */
+
+/* ---- incremental saves (state_undo.c, MVC2_STATE_UNDO=1: main RAM; 2: the program's data and bss too): memory kept
+   once, live, with an undo log, so that a save costs the pages a frame writes, not the whole state ----
+   The platform's watch makes the log's pages read-only and reports each fault of a first write with
+   state_undo_written before letting the write go on (mprotect and SIGSEGV on Linux, VirtualProtect and a vectored
+   handler on Windows: port/sys/state_watch.c; a 3DS or PSP watch can use its own MMU calls). A page written at a few
+   marks in a row is made hot: left writable and copied at each mark, which costs less than its faults; it goes back
+   to the watch once it stops changing. A watch with no protect finds the pages by comparing with a copy at each mark
+   (for hosts without faults; it costs a compare of the whole). The rest of the state is copied as before. Measured
+   in a fight: 23 (arcade) and 30 (Dreamcast) of the state's 4 KB pages written a frame, 2 of them main RAM's.
+   What a watch has to keep in mind:
+   - a write by the kernel (read() or fread() into main RAM) is no fault the watch sees: it fails with EFAULT on a
+     page still read-only. Host code that has the kernel write into the log's memory calls state_undo_touch first,
+     which logs those pages and makes them writable until the next mark.
+   - a write by another thread (a disc read finished on the reader's) faults on that thread: the report takes a lock
+     the game's thread holds only while it works on the log. Better, such reads go through a buffer of the host's
+     and are copied on the game's thread. No load goes back past a frame whose read another thread finishes
+     (STATE_READ_ASYNC) either way.
+   - the report can't allocate: the log keeps pieces ready at each mark (spare), and a frame that writes more is one
+     no load can go back past. */
+typedef struct {
+    size_t page;                                        /* bytes, a power of two */
+    int (*protect)(void* p, size_t n, int read_only);   /* 1 when done; NULL: pages found by comparing */
+    size_t spare;                                       /* the log's bytes kept ready (0: every page) */
+    int parts;                                          /* the marks a load can go back to (0: 64) */
+    int (*faults_in)(const void* p, size_t n);          /* 0: a zone it never protects, compared instead (NULL: all) */
+    int cold_after;                                     /* marks a hot page goes unchanged before it is watched again
+                                                           (0: 8) */
+} STATE_WATCH;
+typedef struct {
+    unsigned long marks, faults, hot_copies, protects, promoted, demoted, loads, load_pages;
+    unsigned long compares, compare_pages;              /* marks that compared, and the pages they found changed */
+    size_t compare_bytes;                               /* the compared zones' bytes */
+    uint64_t compare_ticks;
+    unsigned hot, hot_most;                             /* hot pages now, and the most */
+    size_t pages_most;                                  /* the most pages one mark's part held */
+} STATE_UNDO_STATS;
+const STATE_WATCH* state_watch_host(void);  /* the host's, or NULL (port/sys/state_watch.c) */
+int state_undo_start(const STATE_WATCH* w, void* const* p, const size_t* n, int zones);   /* page-aligned zones */
+int state_undo_written(void* at);           /* the watch's report: 0 when the address isn't the log's */
+void state_undo_touch(void* p, size_t n);   /* before the kernel writes there */
+uint32_t state_undo_mark(void);             /* a save's token */
+int state_undo_back(uint32_t mark);         /* 0 when the log no longer goes back to that mark */
+int state_undo_changes(void (*each)(const void* page));    /* the pages changed since asked; 0: take all */
+void state_undo_stats(STATE_UNDO_STATS* s);
+void state_undo_report(void);               /* its counts, in the log (naomi_state.c) */
+uint64_t state_ticks(void);                 /* a clock for the counts (naomi_state.c) */
+double state_ticks_ms(uint64_t t);
+
+typedef struct STATE STATE;
+
+int state_init(void);                   /* once the game runs: 0 if its state can't be kept */
+void state_close(void);                 /* a delay-based session over: its sums let go, so that the next state_init
+                                           starts again (on either program); an undo log stays for the run */
+STATE* state_new(void);
+void state_save(STATE* s);
+int state_load(const STATE* s);         /* 0, nothing changed, when it holds no sane state or the undo log no
+                                           longer goes back so far */
+void state_tag(STATE* s, int tag);      /* the caller's own number for it (netplay's frame); -1 when made */
+int state_tag_of(const STATE* s);
+size_t state_size(const STATE* s);
+size_t state_most(void);                /* the bytes a STATE may take */
+uint32_t state_checksum(const STATE* s);        /* right after its save */
+int state_resim_nodraw(void);           /* 1: replayed frames aren't drawn */
+uint32_t state_mode_id(void);           /* hash of the state list and no-draw setting (0: whole state) */
+extern const char state_min_text[];     /* the built-in state list (state_min.c) */
+extern int state_sums_only;             /* set before state_init: no saves, only state_sum_rolling (delay-based play) */
+uint32_t state_sum_rolling(unsigned frame, unsigned parts);     /* after each frame: a part of the state hashed */
+void state_image(uint32_t* lo, uint32_t* hi);       /* this host's executable's place, for the peer */
+void state_peer_image(uint32_t lo, uint32_t hi);    /* the peer's: a number in it may be a pointer there */
+uint32_t state_hash(const STATE* s);
+
+/* the checks (MVC2_STATE_TEST, MVC2_STATE_LOG, MVC2_STATE_MAP): before a frame with its input (poked: the front end
+   wrote the game's memory since the last frame), and after it */
+int state_test_on(void);
+void state_test_before(HOST_INPUT* in, int poked);
+void state_test_after(HOST_INPUT* in);
+void state_test_report(void);
+
+#endif

@@ -1,0 +1,84 @@
+name: Relay
+
+# The netplay relay for a 64-bit Linux server, as one static file. release.yml calls it; by hand, with a tag, it
+# attaches only the relay to that release.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the relay to (empty to only build)
+        required: false
+        type: string
+      ref:
+        description: The commit to build (empty for the tag's)
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit or tag to build
+        required: false
+        type: string
+      version:
+        description: The package's version
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  relay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || inputs.tag || github.sha }}
+
+      - name: Build and package
+        id: package
+        env:
+          TAG: ${{ inputs.tag || inputs.version }}
+        run: |
+          version="${TAG:-${GITHUB_SHA::7}}"
+          name="umvc2-relay-linux-x86_64-$version"
+          dir="dist/$name"
+          mkdir -p "$dir/licenses"
+          gcc -std=gnu99 -O2 -Wall -Werror -static -s -Iports/port/net -Iports/port/ext/gekkonet/include \
+            -o "$dir/umvc2-relay" ports/port/relay/umvc2_relay.c
+          cp LICENSE "$dir/LICENSE.txt"
+          cp ports/port/ext/gekkonet/LICENSE "$dir/licenses/GekkoNet.txt"
+          (cd dist && tar -czf "$name.tar.gz" "$name" && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: |
+            dist/${{ steps.package.outputs.name }}.tar.gz
+            dist/${{ steps.package.outputs.name }}.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: relay
+    if: inputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: umvc2-relay-*
+          merge-multiple: true
+          path: assets
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" assets/*

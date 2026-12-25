@@ -1,0 +1,38 @@
+#include <winver.h>
+
+1 ICON "@RC_ICON@"
+
+/* The program's manifest: resource 1 of type 24 (RT_MANIFEST). Its UTF-8 code page makes the C library's fopen, stat
+   and opendir take the UTF-8 paths SDL gives (Windows 10 1903 on; before it, the names in the system's own code page
+   alone, as without it). It says nothing of the display's scale: SDL asks for that itself as it starts.
+   MSYS2's gcc links a default manifest to every program, and ld leaves that one out when the program has its own */
+1 24 "@RC_MANIFEST@"
+
+1 VERSIONINFO
+FILEVERSION @RC_V1@,@RC_V2@,@RC_V3@,0
+PRODUCTVERSION @RC_V1@,@RC_V2@,@RC_V3@,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "djultra64"
+            VALUE "FileDescription", "@RC_DESCRIPTION@"
+            VALUE "FileVersion", "@MVC2_VERSION@"
+            VALUE "InternalName", "@TARGET@"
+            VALUE "OriginalFilename", "@TARGET@.exe"
+            VALUE "ProductName", "@RC_DESCRIPTION@"
+            VALUE "ProductVersion", "@MVC2_VERSION@"
+            VALUE "Comments", "A fan port built from the mvc2-naomi-dc decompilation. Not affiliated with Capcom or Sega. No game data included."
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
