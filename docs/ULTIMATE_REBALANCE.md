@@ -1,51 +1,32 @@
 # Ultimate Mode rebalance guide
 
-**Proposal 2 · December 18, 2026 · djultra64**
+**UMVC2 0.3.2 · Windows and Linux · djultra64**
 
-**Status** — The base roster rules ship in [0.3.0 for Linux](SPEC.md).
-See the [fighter profiles](mods/fighters/README.md) for local additions.
-See [verification and remaining playtests](ULTIMATE_TESTING.md).
-Source references and isolated damage calculations use revision `9adb57f`.
+Pick **Ultimate** in Single Player, local Versus or Training. The badge under the timer
+shows when the rebalance is active. This guide covers the 56 returning fighters. For
+Maki, Vega (Claw), Yun and Kyosuke, see the [newcomers’ moves](../ports/port/dist/PLAYING.md#extra-fighters)
+and [damage checks](mods/fighters/damage-balance.md).
 
-[Team rules](#teams) · [Combat rules](#combat) · [Damage checks](#damage) · [All 56 fighters](#fighters) ·
-[Competitive matchups](#matchups) · [Acceptance tests](#tests) · [Solo practice](#practice) · [Evidence](#evidence)
-
-Design for **competitive human Versus**. Give more fighters a reason to occupy a team slot even after
-the opponent learns the matchup. A good change gives one side a reliable way to capitalize on a read
-and leaves the other side a defense or punish to learn. A specialist can contribute on point, as an
-assist or as the last fighter standing.
-
-Use the decisions below together as one initial ruleset. They supersede the variable team sizes and
-assist restrictions of the [archived prototype](ULTIMATE_BALANCE.md). The earlier study remains useful
-for its matchup evidence. No professional playtest group is required to start. Script both sides of
-Versus to verify mechanics and use CPU matches for hands-on checks. Tournament viability remains
-unproven until players can adapt to one another in real matches.
+[Team selection](#teams) · [Combat rules](#combat) · [Damage](#damage) · [Fighter index](#fighters) ·
+[Matchups](#matchups) · [Practice teams](#practice) · [Verification](#tests) · [References](#evidence)
 
 <a id="teams"></a>
 
 ## Team selection and match scope
 
-- Pick **three different fighters per side** from the [56 playable IDs](../include/fighter.h).
-  Both Wolverines can play together. Mirrors across teams are legal. Choose α, β or γ freely
-  for each fighter. Both living reserves can assist whenever the usual combat rules allow.
-- Drop the prototype's solos, duos, tier limits, stars, designations and associated selector prompts.
-  Apply no ratio budget, call quota or extra 1, 2 or 4 second assist cooldown. Keep the usual
-  restrictions on calling an active, recovering or unavailable teammate.
-- Use the game's own character select unchanged, with no added rules, prompts or Undo. A side's
-  cursor skips the fighters it already has, as it does in Original while the roster is locked.
-- Accept partial drafts that can be completed. Only a third valid pick can finish a team.
-  Validate assist types 0–2, allow only the trio size, set the complete team's call mask to 7 and
-  leave no designated assist. Automatic picks and CPU teams follow the same rule. Every ordinary Arcade opponent is a trio.
-- Start with one bar and 144 health per fighter. Keep Original's clock, timeout rules, recoverable
-  health, tags, snapbacks, Variable Counters and team supers unless a specific entry below overrides
-  a property. A Delayed Hyper Combo (DHC) spends meter to chain into a teammate's super.
-- In the PC port, select `RULE_ULTIMATE` once per match. Share the rules across local Versus,
-  Training and Arcade. Preserve Original and all other modes. Exclude Abyss IDs `0x18`–`0x1A`
-  from selection and use Original rules for **both sides** throughout the three-form boss encounter.
-
-Start with [team_rules.c](../ports/port/game/team_rules.c), [team_cpu.c](../ports/port/game/team_cpu.c),
-[team_select.c](../ports/port/game/team_select.c) and [select.c](../src/select.c).
-Keep changes to shared code inside `HOST_PORT`. Never overwrite shared move or damage tables at runtime.
+- Each side picks **three different fighters** and chooses **α, β or γ** for each.
+  Both reserves can assist whenever they are available. Opponents can mirror your team,
+  and the two Wolverines count as different fighters.
+- All 56 returning fighters are available in Ultimate. Unlock the four newcomers in
+  [Secret Factor](GAME_MODES.md#saving) or enable **Unlock All** to try all 60.
+  The cursor skips fighters already on your side. [Random Select](GAME_MODES.md#selection)
+  follows the same rule.
+- Each team starts with one bar of super meter and each fighter has 144 life. The clock,
+  timeout, recoverable health, tags, snapbacks, Variable Counters and team supers follow
+  MVC2 Original except for the move changes below. A Delayed Hyper Combo (DHC) spends
+  meter to chain into a teammate's super.
+- Ordinary Arcade opponents field three fighters. Both sides use Original combat rules
+  for all three forms of Abyss. Online Mode and Score Attack also use Original.
 
 <a id="combat"></a>
 
@@ -66,10 +47,9 @@ Keep changes to shared code inside `HOST_PORT`. Never overwrite shared move or d
 - Track state by side, fighter and activation. Distinguish new projectiles or reserves even if a
   work slot gets reused. Clear temporary state on reset, KO or exit to the menu. Keep powers and
   timers with their owner. Juggernaut's stored charge survives a tag.
-- Use logical actions on both sides. Accept the equivalent CPU requests for Rogue and Thanos with
-  the same conditions, costs and recovery. Preserve valid scripted Bison and Strider requests when
-  tightening the human input checks in [pl_com.c](../src/pl_com.c). Follow the [controller rules](GAME_MODES.md#selection)
-  for remapping, last-device prompts, manual family selection and Xbox, PlayStation and Switch layouts.
+- Rogue and Thanos use the same conditions, costs and recovery for human and CPU commands.
+  [Command handling](../src/pl_com.c) preserves Bison and Strider's scripted attacks.
+  See [controls](GAME_MODES.md#confirmation) for remapping and controller prompts.
 
 <a id="guard"></a>
 
@@ -135,35 +115,31 @@ Reset when a legal input could prevent the continuation for at least one step, e
 does nothing. A pause, an unavailable recovery or the end of the displayed combo is insufficient.
 Clear the count when the victim dies, leaves play or the match resets. An assist, side switch or
 attacker's DHC alone never clears it. Keep [combo_dm_clr](../src/combo.c), normal damage scaling and
-`NO_SCALE` exceptions intact. There is no 25-hit cutoff. These eight routes are the initial list.
-Reachability varies with the opponent and other loops may exist.
+`NO_SCALE` exceptions intact. Which routes connect depends on the opponent and the spacing.
 
 <a id="damage"></a>
 
 ## Damage checks and implementation boundaries
 
-**Completed in isolation at `9adb57f`.** The calculations below used [combo_hit2](../src/combo.c),
-[dm_calc](../src/pl_dmg.c) and the [rate tables](../src/chrdef.c). They establish arithmetic
-expectations for the proposed values. They cannot establish combo legality or win rates.
+The figures below use [combo_hit2](../src/combo.c), [dm_calc](../src/pl_dmg.c)
+and the [rate tables](../src/chrdef.c). They measure isolated hits. For examples of
+how attacks connect in a match, see the [practice teams](#practice).
 
 ### Defense and controller parity
 
-The factor is incoming damage over 32. Higher means more damage taken. Change only nine entries.
+The factor is incoming damage over 32. Higher means more damage taken. Nine returning fighters have a different factor in Ultimate.
 
 | Fighters | Original → Ultimate |
 |---|---|
 | Akuma, Roll, Servbot, Wolverine (bone) | 44 → 38 |
 | Anakaris, Spider-Man, Strider Hiryu, Wolverine (adamantium) | 40 → 38 |
 | Sentinel | 24 → 26 |
-| Other 47 | Keep the existing factor |
+| Other 47 returning fighters | Unchanged |
 
-Use the Versus formula for all 56 regardless of who controls either fighter. Bypass the two
-CPU damage multipliers in Ultimate while retaining the AI's difficulty and decisions.
-With damage level 1, handicap 2 and a base-16 hit on full-health Ryu, forcing the internal damage
-index to 0, 12 and 31 produced 12, 16 and 20 respectively, testing a CPU attacker and CPU defender
-separately. The Ultimate target is 16 throughout. These indices are distinct from the
-[CPU decision level](../src/cpu_level.c). The test does not establish that changing difficulty
-changes the [damage index](../src/vs_sys.c).
+Ultimate uses the Versus damage formula for human and CPU players. Difficulty still
+affects [CPU decisions](../src/cpu_level.c). At damage level 1 and handicap 2, a base-16
+hit on full-health Ryu deals 16 damage with either a CPU attacker or defender. In Original,
+the same test at internal damage indices 0, 12 and 31 gives 12, 16 and 20 respectively.
 
 **Hits to KO.** The 896 series cover 56 fighters, two sets of defense values and eight attack bases.
 Start at 144 health on point, with neutral settings, no healing, armor, guard, partner hits or powers.
@@ -191,8 +167,7 @@ sharing a factor produced identical results. Read each column as the base damage
   `(dm_atck_no & ATCK_NO_MASK) == 0x4E`. Apply against point and reserves. Keep chip, the point
   version and type 3 counter unchanged. Against Ryu this moves the isolated KO from 8 calls to 9.
   Against Sentinel the combined change goes from 10 to 12 calls, even as he takes fewer normals
-  to defeat. The weaker assist still covers the original space. Watch whether players move to
-  Cyclops and Psylocke instead.
+  to defeat. The assist still covers the original space.
 - **Captain Sword.** In `shl38_02_push`, compute the usual push. Only if it would separate the
   victim from the next segment, reduce the vertical push by up to four units per confirmed hit.
   Respect direction and floor. Allow the route to drop if the correction is insufficient.
@@ -215,14 +190,14 @@ sharing a factor produced identical results. Read each column as the base damage
 
 <a id="fighters"></a>
 
-## Fighter decisions
+## The 56 returning fighters
 
 The alphabetical index links to each fighter's hexadecimal ID. The two numbers show Original and Ultimate
 incoming damage factors. The 44 individual changes comprise 22 buffs, 15 input or consistency fixes,
 four reductions and three mixed changes. Three more fighters receive only the [repetition rule](#repetition)
 as their specific adjustment. Nine retain their kits. Shared rules still apply to everyone.
 
-| Fighter | Decision | Factor | Fighter | Decision | Factor |
+| Fighter | Change | Factor | Fighter | Change | Factor |
 |---|---|---|---|---|---|
 | [Akuma](#fighter-1e) | Buff | 44 → 38 | [Magneto](#fighter-2c) | Rule R only | 34 → 34 |
 | [Amingo](#fighter-15) | Buff | 32 → 32 | [Marrow](#fighter-16) | Buff | 38 → 38 |
@@ -265,7 +240,7 @@ Reduction · [pl_act.c](../src/pl_act.c) · [pl_dmg.c](../src/pl_dmg.c)
   Keep flight, the ability to block after an air dash and the super's extra hits.
 - **Counterplay.** Close the gap on the ground during her second whiff and force her to land before she
   builds a full bar.
-- **Solo check.** Super jump, whiff two normals and land. Repeat with the second normal connecting. That
+- **Practice.** Super jump, whiff two normals and land. Repeat with the second normal connecting. That
   contact should earn the full startup amount.
 
 <a id="fighter-34"></a>
@@ -280,7 +255,7 @@ Reduction · [shl34_03.c](../src/shl34_03.c) · [pl_act.c](../src/pl_act.c)
   flight, drones, chip damage and the ability to punish a defensive mistake.
 - **Counterplay.** Block through the last laser segment, pushblock and challenge the retreat. Respect
   Sentinel's armor.
-- **Solo check.** As Sentinel, fire the laser just before the CPU lands. Against Sentinel, hold back on
+- **Practice.** As Sentinel, fire the laser just before the CPU lands. Against Sentinel, hold back on
   the way down. G still requires the correct direction.
 
 <a id="fighter-2c"></a>
@@ -295,7 +270,7 @@ Rule R only · [pl_team.c](../src/pl_team.c) · [combo.c](../src/combo.c)
   side switches and resets the defender can block.
 - **Counterplay.** Pushblock before the cross-up and watch which side he lands on. A gap that allows
   defense gives Magneto a legitimate new mix-up.
-- **Solo check.** Open with a low kick and end a short air combo with a super. Keep the same timing.
+- **Practice.** Open with a low kick and end a short air combo with a super. Keep the same timing.
   Test the fourth loop with scripted inputs.
 
 <a id="fighter-17"></a>
@@ -311,7 +286,7 @@ Reduction · [shl17_03.c](../src/shl17_03.c) · [pl_dmg.c](../src/pl_dmg.c)
   one-point damage floor, ground version and Psimitar's protection.
 - **Counterplay.** Feint an assist call to bait the beam and punish its recovery. Cable's first two bars
   remain dangerous.
-- **Solo check.** Land one or two consecutive air beams, then another after a real defensive gap. The
+- **Practice.** Land one or two consecutive air beams, then another after a real defensive gap. The
   first two retain their damage and the gap resets the count. Test the third consecutive activation with
   scripted inputs.
 
@@ -323,11 +298,10 @@ Rule R only · [combo.c](../src/combo.c) · [pl_team.c](../src/pl_team.c)
 
 - **Conversion and finisher.** Apply [R](#repetition) to repeated jumps ending in up plus heavy punch.
   Allow standing heavy punch into Proton Cannon after the third loop.
-- **Why.** Iron Man already risks dropping a technical confirm. Cutting the cannon on top of the loop
-  limit and the change to incoming defense would also weaken his role as a finisher.
+- **Why.** The loop limit still leaves Iron Man a way to finish a clean confirm with Proton Cannon.
 - **Counterplay.** Vary assist timing to avoid giving away a launcher. After a KO, block again against
   the incoming projectile.
-- **Solo check.** Do a short air combo and finish with a grounded Proton Cannon when the route allows
+- **Practice.** Do a short air combo and finish with a grounded Proton Cannon when the route allows
   it. The beam's hit count alone must never trigger a knockaway.
 
 <a id="fighter-31"></a>
@@ -336,12 +310,11 @@ Rule R only · [combo.c](../src/combo.c) · [pl_team.c](../src/pl_team.c)
 
 Preserve · [s_pl31.c](../src/s_pl31.c)
 
-- **Sword zoning.** Keep teleport recovery and the timing between swords. Drop the draft's proposed
-  four-step delay.
+- **Sword zoning.** Spiral keeps her original teleport recovery and the timing between swords.
 - **Why.** Long-range punishes force teams with strong air control to move. Opponents can still chase
   the reload or anticipate where Spiral will reappear.
 - **Counterplay.** Approach behind cover during the reload and save the dash for her reappearance.
-- **Solo check.** Load swords, switch sides and attack as Spiral reappears. The first legal action
+- **Practice.** Load swords, switch sides and attack as Spiral reappears. The first legal action
   should come out at the same time as in Original.
 
 <a id="fighter-35"></a>
@@ -357,7 +330,7 @@ Input or consistency · [s_pl35.c](../src/s_pl35.c) · [pl_com.c](../src/pl_com.
   occurs. Keep the meter awarded to the opponent and the commitment of Blackheart's forward dash.
 - **Counterplay.** Take the space under his jump and force him to choose between landing exposed and
   spending meter for cover.
-- **Solo check.** Dash forward, use the super and release the direction. Repeat with a fresh dash
+- **Practice.** Dash forward, use the super and release the direction. Repeat with a fresh dash
   command on exit. Only the second sequence should produce a dash after the super.
 
 <a id="fighter-0f"></a>
@@ -372,7 +345,7 @@ Preserve · [s_pl0f.c](../src/s_pl0f.c)
   durability already helps the team.
 - **Counterplay.** Pushblock to disrupt the spacing of the rocks and punish Doom if his partner leaves
   him exposed.
-- **Solo check.** As Strider, call the rocks up close and then from far away. A poorly spaced call
+- **Practice.** As Strider, call the rocks up close and then from far away. A poorly spaced call
   should still leave a gap or expose Doom.
 
 <a id="fighter-05"></a>
@@ -388,7 +361,7 @@ Buff · [s_pl05.c](../src/s_pl05.c) · `warp_ck` and `kabe_ck`
   fragile. Keeping Ouroboros duration and cost limits the combined benefit with Doom's rocks.
 - **Counterplay.** Pushblock Strider away from the rocks and wait out Ouroboros. Meter expenditure still
   matters.
-- **Solo check.** Finish Warp on the diagonal, then use the wall command ending in straight back plus
+- **Practice.** Finish Warp on the diagonal, then use the wall command ending in straight back plus
   punch. Repeat on the other side. Both moves should remain accessible.
 
 <a id="fighter-06"></a>
@@ -402,7 +375,7 @@ Preserve · [s_pl06.c](../src/s_pl06.c)
 - **Why.** Cyclops gives teams another way to cover the air and convert a hit. The Captain Corridor
   adjustment already changes his appeal relative to Commando.
 - **Counterplay.** Keep the jump short of his anti-air angle and look for a punish as the assist leaves.
-- **Solo check.** Call Cyclops to intercept a jump, then call again as soon as he has left and the rules
+- **Practice.** Call Cyclops to intercept a jump, then call again as soon as he has left and the rules
   allow it. The interval should match Original.
 
 <a id="fighter-08"></a>
@@ -417,7 +390,7 @@ Preserve · [s_pl08.c](../src/s_pl08.c)
   while preserving the initial opening for her other partners.
 - **Counterplay.** Bait the call from outside its line of attack and punish the exit. If it knocks you
   down, roll away from a late pickup.
-- **Solo check.** With a short-range point character, call α and pick up the opponent before the roll. A
+- **Practice.** With a short-range point character, call α and pick up the opponent before the roll. A
   late pickup should still be able to miss.
 
 <a id="fighter-38"></a>
@@ -432,7 +405,7 @@ Mixed · [pl_dmg.c](../src/pl_dmg.c) · [shl38_02.c](../src/shl38_02.c)
 - **Why.** Keep startup, protection and height. Heavy Corridor retains 22 on point and as a counter. The
   sword gains consistency while a missed first hit still fails to track.
 - **Counterplay.** Threaten from the side and punish the retreat. A successful assist still buys space.
-- **Solo check.** Call β against a jump, then use heavy Corridor on point. Confirm Captain Sword up
+- **Practice.** Call β against a jump, then use heavy Corridor on point. Confirm Captain Sword up
   close and in the corner. Missing the opener should still leave a punish.
 
 <a id="fighter-25"></a>
@@ -448,7 +421,7 @@ Input or consistency · [s_pl25.c](../src/s_pl25.c)
   flight, reach, teleport and pressure.
 - **Counterplay.** Anticipate an extended normal and punish the limb. A drill still commits Dhalsim to
   its trajectory.
-- **Solo check.** Hold down in flight for more than two steps before attacking. Release and press down
+- **Practice.** Hold down in flight for more than two steps before attacking. Release and press down
   again with the attack. Only the second input should start a drill.
 
 <a id="fighter-13"></a>
@@ -462,7 +435,7 @@ Reduction · [pl_act.c](../src/pl_act.c) · [pl_dmg.c](../src/pl_dmg.c)
 - **Why.** Ruby keeps her movement paths and the option to spend meter to close distance. An opponent
   who anticipates a head-on approach can still punish it.
 - **Counterplay.** Chase her landing. Block a close Schwarzaile and strike during recovery.
-- **Solo check.** Try two airborne normals from far away, then up close. Landing starts a fresh count. A
+- **Practice.** Try two airborne normals from far away, then up close. Landing starts a fresh count. A
   blocked Schwarzaile at close range should still leave Ruby exposed.
 
 <a id="fighter-04"></a>
@@ -478,14 +451,14 @@ Buff · [pl_dm.c](../src/pl_dm.c) · [s_pl04.c](../src/s_pl04.c)
   counter, so relying on the combo display alone could allow a permanent lock.
 - **Counterplay.** Interrupt the partner's setup and defend as soon as control returns. Reapplying the
   curse cannot refresh its timer during the forced sequence.
-- **Solo check.** Curse, chase and try again with the usual commands. A new full transformation becomes
+- **Practice.** Curse, chase and try again with the usual commands. A new full transformation becomes
   available only after a genuine defensive opportunity.
 
 <a id="fighter-24"></a>
 
 ### 0x24 · Cammy
 
-Input or consistency · [s_pl24.c](../src/s_pl24.c) · 2359–2367
+Input or consistency · [s_pl24.c](../src/s_pl24.c)
 
 - **Fast meter punish.** After the first clean hit of Killer Bee Assault, replace the bounce variation
   of −1, 0, +1 or +2 with 0 for that sequence against that victim. Consume the same random draw.
@@ -493,14 +466,14 @@ Input or consistency · [s_pl24.c](../src/s_pl24.c) · 2359–2367
   attempts, invulnerability timing and the assist. Poor height still matters.
 - **Counterplay.** Change height or feint a jump to make the super's opener miss. The correction
   requires a hit.
-- **Solo check.** Confirm the super twice from similar heights at midscreen and compare the bounce. A
+- **Practice.** Confirm the super twice from similar heights at midscreen and compare the bounce. A
   super started out of range should still miss.
 
 <a id="fighter-2e"></a>
 
 ### 0x2E · War Machine
 
-Input or consistency · [shl2e_06.c](../src/shl2e_06.c) · 188–206
+Input or consistency · [shl2e_06.c](../src/shl2e_06.c)
 
 - **Ranged finisher.** After the first clean hit of a Proton Cannon volley, use
   `y′ = −12 + 3 × (y + 12) / 4` for newly spawned shots. The spread narrows from `[−48, +24]` to
@@ -509,7 +482,7 @@ Input or consistency · [shl2e_06.c](../src/shl2e_06.c) · 188–206
   and Repulsor. Later shots still vary.
 - **Counterplay.** Move before the first missile. The initial spread and the time War Machine commits to
   firing still leave room to evade.
-- **Solo check.** Confirm the cannon from a midscreen hit, then fire from a distance. Only shots spawned
+- **Practice.** Confirm the cannon from a midscreen hit, then fire from a distance. Only shots spawned
   after a clean hit should group more tightly.
 
 <a id="fighter-2f"></a>
@@ -520,10 +493,9 @@ Preserve · [s_pl2f.c](../src/s_pl2f.c)
 
 - **Screen coverage.** Keep Raimeiken's reach, meter cost and recovery. Preserve the jump and the
   conditions for retaining an element.
-- **Why.** Combining extra mobility with more reliable screen coverage would reduce the risk of
-  approaching and of spending meter. His current role stays distinct.
+- **Why.** Raimeiken covers a large area. Its recovery leaves Silver Samurai exposed if he misses.
 - **Counterplay.** Bait Raimeiken from far away or from a poor position, then punish the recovery.
-- **Solo check.** Use Raimeiken at point-blank range and again from too far away. The first should keep
+- **Practice.** Use Raimeiken at point-blank range and again from too far away. The first should keep
   its damage and the second should never pull the opponent into range.
 
 <a id="fighter-32"></a>
@@ -538,7 +510,7 @@ Buff · [s_pl32.c](../src/s_pl32.c) · line 1461
   Keep the risk of an aerial start, a blocked ascent, the shoulder tackle and armor unchanged.
 - **Counterplay.** Block the ascent to deny the early dive and punish a predictable descent from the
   ground.
-- **Solo check.** Hit on the way up and command the dive early. Repeat from the air and after a whiff.
+- **Practice.** Hit on the way up and command the dive early. Repeat from the air and after a whiff.
   Both cases should retain the original minimum height.
 
 <a id="fighter-1c"></a>
@@ -553,7 +525,7 @@ Buff · [s_pl1c.c](../src/s_pl1c.c) · `item_sel_end`
   and preserve the firing rate.
 - **Counterplay.** Approach as Mega Man starts switching items. Only the end of the animation gets
   shorter.
-- **Solo check.** Select an item and move forward as the animation ends. The item should appear once,
+- **Practice.** Select an item and move forward as the animation ends. The item should appear once,
   movement should resume earlier and blocked basic shots should still deal no chip damage.
 
 <a id="fighter-07"></a>
@@ -568,7 +540,7 @@ Buff · [s_pl07.c](../src/s_pl07.c) · [chrdef.c](../src/chrdef.c)
   him reach the opponent without granting another free chain during the speed boost.
 - **Counterplay.** Pushblock before the dive kick and make Wolverine spend his remaining Charge time
   chasing you.
-- **Solo check.** Play your usual dive kick sequence, then activate Charge. The timing should feel the
+- **Practice.** Play your usual dive kick sequence, then activate Charge. The timing should feel the
   same. Look for better survival, especially against medium attacks.
 
 <a id="fighter-0d"></a>
@@ -579,10 +551,10 @@ Preserve · [s_pl0d.c](../src/s_pl0d.c) · [pl_dmg.c](../src/pl_dmg.c)
 
 - **High-damage punishes.** Keep armor, Gamma Crush hit reactions, attacks with their own damage scaling
   and existing escape options after a poorly spaced start.
-- **Why.** A strong reward for reading the opponent compensates for Hulk's size. Guaranteeing the entire
-  descent would reduce the payoff for confirming the opening hit over guessing.
+- **Why.** Gamma Crush rewards a well-spaced opening hit. The opponent's position determines
+  how much of the descent connects.
 - **Counterplay.** Bait Gamma Crush off axis. Avoid trading single hits into his armor.
-- **Solo check.** Use Gamma Crush after a clean hit and then from a distance. The opponent's position on
+- **Practice.** Use Gamma Crush after a clean hit and then from a distance. The opponent's position on
   the way up should still matter.
 
 <a id="fighter-22"></a>
@@ -598,14 +570,14 @@ Mixed · [s_pl22.c](../src/s_pl22.c) · `dark_ck` and `sp_dark`
   a single escape. Repeated escapes leave an opening. Keep her α assist unchanged.
 - **Counterplay.** Count two quick teleports and cover the third exit. Spacing out the teleports costs
   Sakura ground.
-- **Solo check.** Transformation should fail with one bar and work with two. Teleport three times in a
+- **Practice.** Transformation should fail with one bar and work with two. Teleport three times in a
   row. Only the third should have extra recovery.
 
 <a id="fighter-11"></a>
 
 ### 0x11 · Jill
 
-Input or consistency · [shl11_02.c](../src/shl11_02.c) · 231–260
+Input or consistency · [shl11_02.c](../src/shl11_02.c)
 
 - **Rocket Launcher confirms.** After the first clean hit from a rocket or its explosion, shift each
   subsequent rocket's spawn height in that activation up to six units toward the center of the victim's
@@ -613,7 +585,7 @@ Input or consistency · [shl11_02.c](../src/shl11_02.c) · 231–260
 - **Why.** Keep the first rocket's aim meaningful. The initial body hit cannot trigger the correction,
   and an interruption clears it. Preserve flight paths, damage and zombie vulnerability.
 - **Counterplay.** Block or dodge the first rocket. Change height before the next rockets spawn.
-- **Solo check.** Combo into Rocket Launcher against a low jump, then fire from out of range. Rockets
+- **Practice.** Combo into Rocket Launcher against a low jump, then fire from out of range. Rockets
   already on screen should never bend toward the target.
 
 <a id="fighter-30"></a>
@@ -629,7 +601,7 @@ Input or consistency · [s_pl30.c](../src/s_pl30.c) · `jdestroyer_dash`
   unconfirmed capture timing stay the same.
 - **Counterplay.** Vary the approach angle and punish a whiffed tentacle. A raw super cannot grab
   earlier.
-- **Solo check.** Launch, land an air normal and cancel into the super. Then use the super from a
+- **Practice.** Launch, land an air normal and cancel into the super. Then use the super from a
   distance without a confirm. The latter should retain its original startup.
 
 <a id="fighter-0c"></a>
@@ -645,7 +617,7 @@ Buff · [s_pl0c.c](../src/s_pl0c.c) · [chrdef.c](../src/chrdef.c)
   another chance without increasing how often he can chain openings together.
 - **Counterplay.** Intercept his approach before Spider Sting and recover as soon as the follow-up
   allows.
-- **Solo check.** Use Spider Sting with and without the follow-up. The follow-up should retain the same
+- **Practice.** Use Spider Sting with and without the follow-up. The follow-up should retain the same
   knockdown and leave another launch unguaranteed.
 
 <a id="fighter-28"></a>
@@ -661,7 +633,7 @@ Input or consistency · [pl_main.c](../src/pl_main.c) · [pl_sub.c](../src/pl_su
   Preserve the special trajectories, cross-ups and Royal Flush spread.
 - **Counterplay.** Wait to see which side Gambit exits on and punish his recovery. The boundary
   correction still allows the cross-up.
-- **Solo check.** Jump to the wall in both corners and try to leave as the CPU attacks. Once the move
+- **Practice.** Jump to the wall in both corners and try to leave as the CPU attacks. Once the move
   ends, Gambit should be able to move and take hits again.
 
 <a id="fighter-02"></a>
@@ -672,10 +644,9 @@ Preserve · [s_pl02.c](../src/s_pl02.c)
 
 - **Charge defense.** Keep the 40-step charge, jump and assist damage. Advancing still costs Guile his
   defensive position.
-- **Why.** Shortening charge time and improving the anti-air together would let him cover space too
-  frequently. Charlie gets the extra low coverage.
+- **Why.** Guile controls space with Sonic Boom and his anti-air. Moving forward costs him charge.
 - **Counterplay.** Make Guile walk toward you and switch sides to force him to rebuild his defense.
-- **Solo check.** Charge Sonic Boom while blocking, advance and charge again. The next shot should still
+- **Practice.** Charge Sonic Boom while blocking, advance and charge again. The next shot should still
   require preparation.
 
 <a id="fighter-21"></a>
@@ -691,7 +662,7 @@ Buff · [char_21.c](../data/char_21.c) · [hit_21.c](../data/hit_21.c)
   unchanged. An earlier attack can still interrupt him.
 - **Counterplay.** Stay outside the initial arc or use a short fighter. Charlie remains vulnerable on
   his way out.
-- **Solo check.** Call β near crouching Ryu. Roll may slip underneath. Repeat against a jump and check
+- **Practice.** Call β near crouching Ryu. Roll may slip underneath. Repeat against a jump and check
   that the extra low coverage leaves the top edge intact.
 
 <a id="fighter-09"></a>
@@ -700,13 +671,11 @@ Buff · [char_21.c](../data/char_21.c) · [hit_21.c](../data/hit_21.c)
 
 Preserve · [s_pl09.c](../src/s_pl09.c)
 
-- **Chip defense.** Keep current chip rules, beam, Arctic Attack and freeze duration. Add no new low
-  freeze.
-- **Why.** Preserving health against certain projectiles already gives Iceman a team role. Another
-  freeze would also buy time to set up tags and assists.
+- **Chip defense.** Chip rules, beam, Arctic Attack and freeze duration match MVC2 Original.
+- **Why.** Iceman's resistance to chip damage helps him hold his ground against projectiles.
 - **Counterplay.** Force Iceman to block a physical approach and push him out of his preferred beam
   range.
-- **Solo check.** Block an energy projectile, then play your usual beam-to-super route. Verify the same
+- **Practice.** Block an energy projectile, then play your usual beam-to-super route. Verify the same
   chip behavior, combo and opponent escape window.
 
 <a id="fighter-37"></a>
@@ -720,7 +689,7 @@ Buff · [s_pl37.c](../src/s_pl37.c) · line 1178
 - **Why.** Jin covers slightly more ground while a blocked Cyclone remains punishable. Keep his jump and
   assist strength.
 - **Counterplay.** Attack at the braking point or block Cyclone up close.
-- **Solo check.** Start at a fixed mark on the floor, dash and use the same normal. Jin should reach a
+- **Practice.** Start at a fixed mark on the floor, dash and use the same normal. Jin should reach a
   little farther and remain exposed while braking.
 
 <a id="fighter-0a"></a>
@@ -735,7 +704,7 @@ Buff · [s_pl0a.c](../src/s_pl0a.c) · `team_wait`
   of stolen defense. Exclude team super substitutions.
 - **Counterplay.** Stay out of Power Drain range and bait a meter spend when no partner can cover
   recovery.
-- **Solo check.** With one bar, enter the command first without a stolen power and then with one. Rogue
+- **Practice.** With one bar, enter the command first without a stolen power and then with one. Rogue
   should attack alone, spend one bar and retain the power timer.
 
 <a id="fighter-2b"></a>
@@ -750,7 +719,7 @@ Rule R only · [s_pl2b.c](../src/s_pl2b.c) · [combo.c](../src/combo.c)
   forced cycle from keeping the opponent trapped indefinitely.
 - **Counterplay.** Anticipate Birdie and force Sabretooth to approach without cover. After three cycles
   he must finish or change the sequence.
-- **Solo check.** Play the low chain and finish with Wild Fang. Then try a blocked rush. Verify the same
+- **Practice.** Play the low chain and finish with Wild Fang. Then try a blocked rush. Verify the same
   timing for the first finisher and the same risk on block.
 
 <a id="fighter-1f"></a>
@@ -765,7 +734,7 @@ Buff · [char_1f.c](../data/char_1f.c) · [hit_1f.c](../data/hit_1f.c)
   and the ground-only restriction on Cool Hunting.
 - **Counterplay.** Step back just enough to make the low punch miss and challenge its recovery before
   the next projectile.
-- **Solo check.** Walk in until the crouching punch barely touches and confirm. Check that standing
+- **Practice.** Walk in until the crouching punch barely touches and confirm. Check that standing
   punch and attacks behind her gain no reach.
 
 <a id="fighter-27"></a>
@@ -781,7 +750,7 @@ Input or consistency · [char_27.c](../data/char_27.c) · [hit_27.c](../data/hit
   raw launcher's anti-air reach unchanged.
 - **Counterplay.** Block the first kick and pushblock. Without a confirm the launcher loses its
   extension.
-- **Solo check.** Dash, press crouching light kick twice and launch with crouching heavy punch. Repeat
+- **Practice.** Dash, press crouching light kick twice and launch with crouching heavy punch. Repeat
   with one kick. Only the confirmed chain should gain reach.
 
 <a id="fighter-1e"></a>
@@ -796,7 +765,7 @@ Buff · [s_pl1e.c](../src/s_pl1e.c) · [chrdef.c](../src/chrdef.c)
   aggressive routes.
 - **Counterplay.** Contest space just outside his normal range. A clean punish still costs him more than
   it costs Ryu.
-- **Solo check.** Use your usual ground combo into super against an opponent whose defense is unchanged.
+- **Practice.** Use your usual ground combo into super against an opponent whose defense is unchanged.
   Outgoing damage should stay the same. Check the difference when Akuma takes a punish.
 
 <a id="fighter-16"></a>
@@ -811,7 +780,7 @@ Buff · [s_pl16.c](../src/s_pl16.c)
   and assist retreat unchanged.
 - **Counterplay.** Switch sides before Towering Spine or punish Marrow on her way out. Rear coverage
   stays the same.
-- **Solo check.** Call β against a frontal approach, then against one from behind. The first hit should
+- **Practice.** Call β against a frontal approach, then against one from behind. The first hit should
   reach a little farther forward and leave her back exposed.
 
 <a id="fighter-29"></a>
@@ -827,14 +796,14 @@ Mixed · [s_pl29.c](../src/s_pl29.c) · [pl_sub.c](../src/pl_sub.c)
   duplicate on tag. Only the first hit of a multihit attack gets the bonus. Chip damage stays unchanged.
 - **Counterplay.** Block the charged attack or let it touch an assist to spend the charge before the
   next attack.
-- **Solo check.** Charge, tag out and call Juggernaut as an assist. A whiff should leave the indicator
+- **Practice.** Charge, tag out and call Juggernaut as an assist. A whiff should leave the indicator
   on. A block should clear it. The next hit should deal normal damage.
 
 <a id="fighter-36"></a>
 
 ### 0x36 · Thanos
 
-Buff · [s_pl36.c](../src/s_pl36.c) · 1411–1472
+Buff · [s_pl36.c](../src/s_pl36.c)
 
 - **Close air defense.** Add a techable normal air throw with forward or back plus heavy punch. Use box
   97 on poses 58 and 59, with 12 base damage. Send the opponent sideways into a recoverable fall and
@@ -843,7 +812,7 @@ Buff · [s_pl36.c](../src/s_pl36.c) · 1411–1472
   his gems, their costs and his current launcher.
 - **Counterplay.** Tech the throw or approach from outside its reach. Even a successful throw forces
   Thanos to reposition.
-- **Solo check.** Jump next to the opponent and press either horizontal direction with heavy punch. The
+- **Practice.** Jump next to the opponent and press either horizontal direction with heavy punch. The
   throw should separate the fighters. Outside its range the normal should come out. The existing ground
   throw should still work.
 
@@ -859,7 +828,7 @@ Input or consistency · [s_pl10.c](../src/s_pl10.c) · `pl10_at_strike_air_last`
   meter costs. The buffer cannot cancel recovery.
 - **Counterplay.** Pushblock before the last hit. If you block that hit, Tron still has to recover on
   the ground.
-- **Solo check.** Drill low and input Beacon Bomb as Tron descends. An early input must never fire the
+- **Practice.** Drill low and input Beacon Bomb as Tron descends. An early input must never fire the
   bomb automatically after a blocked final hit.
 
 <a id="fighter-01"></a>
@@ -874,7 +843,7 @@ Buff · [s_pl01.c](../src/s_pl01.c) · `dash_move`
   Braking grants neither instant guard nor an immediate command throw. Leave Mech Zangief unchanged.
 - **Counterplay.** Attack during the first six steps or wait for the brake and punish before he can
   throw.
-- **Solo check.** Dash from far away, brake with back and wait for the animation to finish. Repeat at
+- **Practice.** Dash from far away, brake with back and wait for the animation to finish. Repeat at
   close range. If Zangief already caught the opponent, he must complete the throw.
 
 <a id="fighter-2d"></a>
@@ -889,7 +858,7 @@ Input or consistency · [s_pl2d.c](../src/s_pl2d.c)
 - **Why.** This enables a landing confirm while keeping the super grounded. A whiffed normal gives no
   buffer. Chaos Dimension still costs three bars.
 - **Counterplay.** Block the last air normal and contest the landing. The super cannot start in the air.
-- **Solo check.** Hit on the way down and finish the command just before landing. Check that the
+- **Practice.** Hit on the way down and finish the command just before landing. Check that the
   buffered command never spends meter in midair or after Shuma-Gorath gets hit.
 
 <a id="fighter-26"></a>
@@ -905,14 +874,14 @@ Input or consistency · [s_pl26.c](../src/s_pl26.c) · [pl_com.c](../src/pl_com.
   deliberate commands. Limit the input change to those two specials.
 - **Counterplay.** Force Bison to lose charge. If he holds up, watch the special's trajectory and punish
   the usual recovery.
-- **Solo check.** Charge down, jump, release up and press attack. Expect a normal. Repeat while holding
+- **Practice.** Charge down, jump, release up and press attack. Expect a normal. Repeat while holding
   up through the attack input and expect the corresponding special.
 
 <a id="fighter-14"></a>
 
 ### 0x14 · SonSon
 
-Input or consistency · [shl14_01.c](../src/shl14_01.c) · 159–160
+Input or consistency · [shl14_01.c](../src/shl14_01.c)
 
 - **Low air conversion.** When canceling a confirmed air normal into aerial Tenchi Tsuukan, lower the
   staff's spawn offset from +160 to +144 units. Keep its speed, 20-step timer and active duration.
@@ -920,7 +889,7 @@ Input or consistency · [shl14_01.c](../src/shl14_01.c) · 159–160
   staff cannot automatically track a target that escaped.
 - **Counterplay.** Change height before the first normal. At high altitude the lower spawn can favor the
   defender.
-- **Solo check.** Cancel a short air combo into the staff, then use the super without hitting first.
+- **Practice.** Cancel a short air combo into the staff, then use the super without hitting first.
   Only the confirmed route should start the staff lower.
 
 <a id="fighter-0e"></a>
@@ -935,7 +904,7 @@ Buff · [s_pl0e.c](../src/s_pl0e.c) · line 2330
   influence the throw by mashing and fall trajectory. A second throw is never guaranteed.
 - **Counterplay.** Try to break the throw and take the earliest legal recovery. The follow-up still
   depends on positioning.
-- **Solo check.** Land the kick throw and try a quick strike as soon as Venom lets go. He should gain no
+- **Practice.** Land the kick throw and try a quick strike as soon as Venom lets go. He should gain no
   advantage if the CPU escapes before the throw finishes.
 
 <a id="fighter-20"></a>
@@ -950,14 +919,14 @@ Preserve · [s_pl20.c](../src/s_pl20.c)
   reason to interrupt a paid finisher in a regular match.
 - **Counterplay.** Force Felicia to spend meter before the knockdown. Once she runs out she cannot pay
   for another repetition.
-- **Solo check.** With normal meter settings, use Help Me! and try again after running out. Each
+- **Practice.** With normal meter settings, use Help Me! and try again after running out. Each
   activation should require enough meter to pay for it.
 
 <a id="fighter-03"></a>
 
 ### 0x03 · Morrigan
 
-Input or consistency · [s_pl03.c](../src/s_pl03.c) · 2587–2642
+Input or consistency · [s_pl03.c](../src/s_pl03.c)
 
 - **Midscreen air confirm.** When canceling a confirmed medium air normal into aerial Darkness Illusion,
   increase the half-height of its first hitbox by four units. Keep its center and width.
@@ -965,7 +934,7 @@ Input or consistency · [s_pl03.c](../src/s_pl03.c) · 2587–2642
   risky and Soul Eraser stays grounded.
 - **Counterplay.** Block the medium air normal and vary horizontal spacing. The extra vertical reach
   applies only after a hit.
-- **Solo check.** At midscreen, hit with a medium air normal and cancel into the super. A raw super
+- **Practice.** At midscreen, hit with a medium air normal and cancel into the super. A raw super
   should keep its original reach.
 
 <a id="fighter-12"></a>
@@ -981,14 +950,14 @@ Buff · [s_pl12.c](../src/s_pl12.c) · [pl_team.c](../src/pl_team.c)
   super. An invalid attempt leaves both the field and meter intact.
 - **Counterplay.** Pressure the potential incoming partner and watch the meter. If Hayato spends it on
   the DHC, the field ends.
-- **Solo check.** Activate the field and chain into a teammate's super. Repeat with insufficient meter.
+- **Practice.** Activate the field and chain into a teammate's super. Repeat with insufficient meter.
   The failed attempt should leave the field active and spend nothing.
 
 <a id="fighter-15"></a>
 
 ### 0x15 · Amingo
 
-Buff · [shl15_00.c](../src/shl15_00.c) · 99 and 351
+Buff · [shl15_00.c](../src/shl15_00.c)
 
 - **Healing and defense assists.** Increase the α and β pickup timer from 120 to 135 steps. Keep the
   single use, vulnerability and disappearance conditions of each object. Apply [R](#repetition) to
@@ -997,7 +966,7 @@ Buff · [shl15_00.c](../src/shl15_00.c) · 99 and 351
   steps. A longer pickup window makes both easier to use while preserving the defensive effect's
   duration.
 - **Counterplay.** Destroy the object or deny access to it. Its effect keeps the original limit.
-- **Solo check.** With red health remaining, call α and collect the item late. Try β separately. A
+- **Practice.** With red health remaining, call α and collect the item late. Try β separately. A
   destroyed or consumed item must never reappear or grant a second effect.
 
 <a id="fighter-0b"></a>
@@ -1013,7 +982,7 @@ Input or consistency · [s_pl0b.c](../src/s_pl0b.c) · [char_0b.c](../data/char_
   on a raw activation. The returning shield gains no automatic attack.
 - **Counterplay.** Pushblock the first light. Without two clean hits the super retains its normal
   startup.
-- **Solo check.** Chain two light inputs into the super. Repeat after throwing the shield. A raw
+- **Practice.** Chain two light inputs into the super. Repeat after throwing the shield. A raw
   activation should keep its timing.
 
 <a id="fighter-00"></a>
@@ -1028,7 +997,7 @@ Buff · [s_pl00.c](../src/s_pl00.c) · line 1865
 - **Why.** Spending three bars becomes more reliable at the tip of the chain. Keep the original reach on
   reversal and leave aerial Shinku Hadoken unchanged.
 - **Counterplay.** Stay at the edge of range or block the normal. A raw reversal gains no reach.
-- **Solo check.** Finish a ground chain with Shin Shoryuken near the tip of the normal, then try the raw
+- **Practice.** Finish a ground chain with Shin Shoryuken near the tip of the normal, then try the raw
   super from the same distance. Only the chain gains reach.
 
 <a id="fighter-39"></a>
@@ -1043,7 +1012,7 @@ Buff · [s_pl39.c](../src/s_pl39.c) · [chrdef.c](../src/chrdef.c)
   factors give more weight to their different tools when choosing between them.
 - **Counterplay.** Block the dive kick and force him to approach again. He gains no extra cancel or
   super.
-- **Solo check.** Put both Wolverines on the same team. At full health with no active power-ups, the
+- **Practice.** Put both Wolverines on the same team. At full health with no active power-ups, the
   same clean hit should cost each the same amount of life.
 
 <a id="fighter-1b"></a>
@@ -1059,14 +1028,14 @@ Input or consistency · [s_pl1b.c](../src/s_pl1b.c) · [char_1b.c](../data/char_
   and grounded Kikosho. Add no new air super.
 - **Counterplay.** Block the second light and force her to commit meter without the startup advantage.
   Repeated stomps have an escape under R.
-- **Solo check.** Confirm on the ground and finish with the kicks. Repeat without hitting first and
+- **Practice.** Confirm on the ground and finish with the kicks. Repeat without hitting first and
   check that raw startup stays the same. One stomp must never cut the combo short.
 
 <a id="fighter-23"></a>
 
 ### 0x23 · Dan
 
-Buff · [shl23_00.c](../src/shl23_00.c) · 120–162
+Buff · [shl23_00.c](../src/shl23_00.c)
 
 - **Close-range space control.** Raise heavy Gadouken's horizontal speed from 0.5 to 1.5 units per step
   over its existing 16 steps. Keep the spawn point, disappearance on contact and light version
@@ -1075,7 +1044,7 @@ Buff · [shl23_00.c](../src/shl23_00.c) · 120–162
   taunt already generates meter and keeps its current values.
 - **Counterplay.** Stay just beyond the new tip of Gadouken and punish the recovery or a poorly
   protected taunt.
-- **Solo check.** Back up slightly and compare light and heavy Gadouken. The heavy version should reach
+- **Practice.** Back up slightly and compare light and heavy Gadouken. The heavy version should reach
   farther and still disappear well before crossing the screen.
 
 <a id="fighter-3a"></a>
@@ -1086,12 +1055,10 @@ Buff · [s_pl3a.c](../src/s_pl3a.c) · [chrdef.c](../src/chrdef.c)
 
 - **Low-profile approach.** Change the incoming damage factor from 44/32 to 38/32. Preserve size, normal
   damage, minimum damage per hit and the Lunch Rush super associated with γ.
-- **Why.** Servbot's size already complicates some opposing confirms. A blanket damage increase would
-  compound the reward for slipping under attacks. The extra durability gives Servbot more room to
-  survive a punish.
+- **Why.** Servbot can slip under high attacks. The extra durability helps him survive a punish.
 - **Counterplay.** Favor attacks that reach close to the floor. Servbot's range and damage on entry stay
   the same.
-- **Solo check.** Move under a high attack and perform a combo. Against a neutral target, outgoing
+- **Practice.** Move under a high attack and perform a combo. Against a neutral target, outgoing
   damage stays the same. Some punishes should take less of Servbot's life.
 
 <a id="fighter-1d"></a>
@@ -1107,16 +1074,15 @@ Buff · [s_pl1d.c](../src/s_pl1d.c) · [hit_1d.c](../data/hit_1d.c)
   short-range response while keeping the flower and damage unchanged.
 - **Counterplay.** Space the end of a string beyond the low punch. Roll's standing reach and damage stay
   the same.
-- **Solo check.** Block an approach that ends close, answer with crouching light punch and finish the
+- **Practice.** Block an approach that ends close, answer with crouching light punch and finish the
   chain. Try standing light punch too. Only the crouching version gains reach.
 
 <a id="matchups"></a>
 
 ## Competitive matchups
 
-These six proposed tests ask whether a new option still matters against informed defense.
-Dominant trios stay legal and may also benefit from the changes. Trace who earns the opening,
-who converts it and when the other side can respond. Team selection counts alone measure choice.
+Try these matchups from both sides. Watch who creates the opening, who converts it
+and when the defender can act again.
 
 | Teams | What to check |
 |---|---|
@@ -1129,17 +1095,16 @@ who converts it and when the other side can respond. Team selection counts alone
 
 <a id="tests"></a>
 
-## Acceptance tests
+## Verifying the rebalance
 
-**Test plan.** Script logical inputs for both players in Versus with AI off. Feed the same opening
-to an attacker seeking the conversion and a defender trying the earliest legal response. Record
-the first step a response works. These checks do not require two people or a CPU that happens to
-choose the right sequence.
+The [verification guide](ULTIMATE_TESTING.md) lists the native tests and game scenarios.
+For a timing check, replay the same opening with both sides under scripted control.
+Record the first step on which the defender can respond.
 
 | Check | Setup and required result |
 |---|---|
-| Draft | Enumerate 27,720 unordered trios × 6 orders × 27 assist assignments = **4,490,640** valid lineups per side. Check CPU, undo, duplicates and mirrors. Neither side can finish early. |
-| Isolation and symmetry | Replay fixed inputs and seed in Original before and after adding Ultimate. Compare every step. In Ultimate mirror side and facing. Expect equal costs, damage, options and timing for equivalent states. |
+| Team selection | The [base roster test](../ports/tests/test_ultimate.c) checks 27,720 trios of the 56 returning fighters × 6 orders × 27 assist choices = **4,490,640** lineups. Check the four [additional portraits](mods/fighters/select.md) separately with purchases and Unlock All. |
+| Isolation and symmetry | Compare Original with its recorded replay, then switch from Ultimate back to Original. In Ultimate, mirror side and facing. Expect equal costs, damage, options and timing for equivalent states. |
 | Confirms | Exercise changed routes at center and both corners against all 56 in applicable stances. Include hit, block, whiff, armor and assist-only contact. Demonstrate each new confirm in at least one previously failing case, preserve prior reference routes and reject every ineligible trigger. |
 | Attack and defense | Try correct and wrong directions, pushblock, recovery, throw break and earliest punish. Repeat after KO, raw tag and snapback. Check actual legal actions as well as animation. A block grants no extra attack. |
 | Repetitions | Run all eight R routes through three and four cycles, with an assist, a light inserted and a defendable gap. Add a paid finisher, a super exceeding 25 hits and two simultaneous victims. Only the forced fourth starter triggers an exit. No recapture during protection. |
@@ -1147,17 +1112,13 @@ choose the right sequence.
 | Randomness and position | Run seeds 0 through 255 for bounces and volleys on both sides. Compare dispersion and random draw counts on equivalent paths. Interrupt all three Gambit exits in each phase. Never leave him permanently out of bounds. |
 | Damage and CPU | Vary the controlling side and all 32 damage indices for identical hits. Check powers, assists, boss behavior and difficulty separately. Expect equal damage for equivalent roster states. Preserve other modes and the boss encounter. |
 
-A loss of control, incorrect cost, reproducible inescapable loop, regression in Original or
-one-sided conversion blocks delivery of the affected change. Capture the seed, fighters, inputs
-and first divergent step. Fix the case and rerun its controls before integrating.
-
 <a id="practice"></a>
 
-## Optional solo practice
+## Practice teams
 
-Start with the first three teams for a short session. The full list covers all 56 fighters and
+Start with the first three teams for a short session. The full list covers all 56 returning fighters and
 uses Captain Commando twice to check his assist with different partners. Reorder freely and use
-the usual assist choices except where a type is specified. These are practice teams.
+the usual assist choices except where a type is specified.
 
 - In **Training**, use a CPU opponent, normal damage and meter, and consistent speed. Separately
   try guard after the first hit to isolate a route. That setting has a timer. Failure to block
@@ -1166,11 +1127,11 @@ the usual assist choices except where a type is specified. These are practice te
   The scripted tests cover exact traps and one-step windows.
 - Record the build, characters, screen position, action, outcome and expected response when
   something stands out. A report as simple as “Ken's launcher misses Ryu midscreen after a dash
-  and two low kicks” gives a case to reconstruct. There is no match quota.
+  and two low kicks” gives a case to reconstruct.
 
 | # | Team | Check |
 |---|---|---|
-| 1 | Rogue / Colossus / Ken | Confirm after Ken's dash, dive early on a hit with Colossus and spend one bar with Rogue alone. |
+| 1 | Rogue / Colossus / Ken | Confirm after Ken's dash, dive early on a hit with Colossus and use Rogue's one-bar finisher without calling a teammate. |
 | 2 | Roll / Dan / Charlie | Answer with Roll's low jab, try heavy Gadouken and call Charlie β during an approach. Look for a chance to turn defense into offense. |
 | 3 | Strider / Doctor Doom / Captain Commando | Alternate wall and teleport inputs behind rocks. Compare Corridor β with the heavy point version. |
 | 4 | Magneto / Storm / Psylocke | Open with Psylocke α, finish a short combo and build meter during Storm's super jump. |
@@ -1192,10 +1153,10 @@ the usual assist choices except where a type is specified. These are practice te
 
 <a id="evidence"></a>
 
-## Evidence and follow-up
+## Matchup references
 
-The three tier-list discussions informed the priorities. The chosen numbers and rules are project
-decisions. Preserve the distinction between a player's observation, a calculation and a match result.
+These player observations explain the matchups behind individual changes. The values
+in the [fighter index](#fighters) describe UMVC2.
 
 - [Justin Wong, 2024 at 02:29](https://www.youtube.com/watch?v=oCpgc62-OlA&t=149s) and
   [2019 at 09:39](https://www.youtube.com/watch?v=slCwIxtuonc&t=579s) informed the separate
@@ -1213,12 +1174,6 @@ decisions. Preserve the distinction between a player's observation, a calculatio
   [Wong, 2024 at 28:22](https://www.youtube.com/watch?v=oCpgc62-OlA&t=1702s) inform Bison's
   movement and charge input changes.
 - [Clockw0rk's interview](https://combovid.com/?p=3502) explains how Strider uses Doom's rocks.
-  The [SuperCombo tier overview](https://wiki.supercombo.gg/w/Marvel_vs_Capcom_2/Tiers) informed
-  matchup selection.
 - The [SRK Magneto discussion](https://archive.supercombo.gg/t/magneto-infinite/1927) and
   [Iron Man guide](https://gamefaqs.gamespot.com/arcade/562932-marvel-vs-capcom-2/faqs/8272)
-  provide route references. The three-cycle limit still needs combat verification.
-
-When match footage or a reproducible sequence becomes available, reconstruct it and test the best
-legal defense. Distinguish a malfunction from a strong option with counterplay or a sequence without
-a response. Neither pick rate alone nor a win streak against the CPU justifies a balance change.
+  provide examples of the routes covered by the [repetition rule](#repetition).

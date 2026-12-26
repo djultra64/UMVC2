@@ -105,8 +105,8 @@ opens the shop and collection. The card file is still used when you save and loa
 Direct matches under **Online Mode** and **Score Attack** use Original.
 
 In **Ultimate**, pick three different fighters and an assist type for each. The two Wolverines count
-as different fighters. You can match your opponent's picks. The character select is the game's own,
-with the same screen, controls and order as MVC2 Original.
+as different fighters. You can match your opponent's picks. Both modes use the Dreamcast globe.
+Ultimate skips fighters already on your team and adds [the newcomers](#extra-fighters) as you unlock them.
 Both reserves can assist under the usual conditions. Each side starts with one bar of super meter
 and 144 life per fighter. The **Ultimate** badge below the timer identifies the active rules: it is there
 whenever the health bars are, hyper combos included, and goes when they go.
@@ -666,8 +666,8 @@ arguments.
 - **Through a relay, so neither player sees the other's address:** the host sets `net_relay =` a relay's address
   (`relay.example.org:7100`, someone's server running `umvc2-relay`). The host's code then points at the relay, and
   the other player joins with it like any code. A relay also gets through routers that block a direct game.
-  On Windows, run `umvc2-relay.exe` from the game folder. For an x86-64 Linux server, unpack
-  `umvc2-relay-linux-x86_64-VERSION.tar.gz` and run `./umvc2-relay`. Open UDP
+  Both game archives include the relay. From the extracted game folder run `umvc2-relay.exe` on
+  Windows or `./umvc2-relay` on Linux with 32-bit x86 support. Open UDP
   port 7100 and ports 40000–40999. Run the relay with `--help` for other ports and limits.
 
 Everything after the handshake is encrypted, with keys made for that session. The code's key goes into them, so

@@ -330,12 +330,14 @@ with the supplied disc folder, then restart with the extracted files alone.
 
 ## Local Ultimate rules
 
-The [rebalance guide](../docs/ULTIMATE_REBALANCE.md) covers all 56 playable fighters. Arcade,
-Versus and Training select a single rule set for both sides. The combat hooks use
-`ultimate_active()`, which excludes all three forms of Abyss. The variable-size and ratio experiments
-remain archived. Disc Setup also installs [Maki, Kyosuke, Vega and Yun](port/dist/PLAYING.md#extra-fighters)
+The [rebalance guide](../docs/ULTIMATE_REBALANCE.md) covers the 56 returning fighters.
+Disc Setup also installs [Maki, Kyosuke, Vega and Yun](port/dist/PLAYING.md#extra-fighters)
 for local Ultimate. Imports from versions 2, 3 and 4 need the second disc once to reach version 5.
-See the [internal test guide](../docs/ULTIMATE_TESTING.md) for 32-bit native tests,
+
+Arcade, Versus and Training use one ruleset for both sides. In Ultimate, choose three
+different fighters and one assist type for each. Both reserves can assist. The combat
+hooks use `ultimate_active()`, which excludes all three forms of Abyss.
+See the [test guide](../docs/ULTIMATE_TESTING.md) for 32-bit native tests,
 full-roster replays, Original comparisons and additional playtest cases.
 
 ## Where the game's files are

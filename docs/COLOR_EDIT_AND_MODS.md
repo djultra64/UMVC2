@@ -1,6 +1,6 @@
 # Color Edit and custom music
 
-**Windows and Linux · 16:9 · djultra64 · December 20, 2026**
+**UMVC2 0.3.2 · Windows and Linux · 16:9 · djultra64**
 
 The player guide covers [color controls](../ports/port/dist/PLAYING.md#color-edit) and
 [music files](../ports/port/dist/PLAYING.md#custom-music). Open **Option Mode → Music → Customize Music** for illustrated instructions.
@@ -18,19 +18,12 @@ preview colors 01–06 and confirm again to edit. The game reads portraits, stan
 from the player's mounted disc. The cursor returns to the last fighter used during this session.
 Both players use the local A1 profile. The editor stores custom palettes in `umvc2_colors.json`.
 
-### Design references
+### Editing a palette
 
-The [Japanese Dreamcast manual, printed page 16](https://www.video-games-museum.com/en/manual/Dreamcast/54487_jp-Capcom-vs-SNK-Millennium-Fight-2000.pdf#page=19)
-shows the editor, the two slots per fighter and the palette and RGB controls. The
-[US manual](https://www.scribd.com/document/883943198/Capcom-vs-SNK-Millennium-Fight-2000-2000-Capcom-Co-Ltd)
-also describes the controls. [SBAllen’s Dreamcast guide](https://gamefaqs.gamespot.com/dreamcast/198680-capcom-vs-snk/faqs/8770)
-lists both button combinations for choosing custom colors at character select.
+Each design replaces one of the fighter's six colors for local play. The other five
+colors keep their own settings.
 
-**Decision for Ultimate Marvel vs. Capcom 2.** Keep the editing tools and link each saved design to one of
-the six familiar color actions. This replaces the earlier proposal for two extra personal slots. Players can
-customize their favorite color and leave the other five untouched.
-
-| Dreamcast feature | Behavior in MVC2 |
+| Action | How it works |
 |---|---|
 | Choose a fighter and preview the result | Open **Option Mode → Color Edit**. Show the original and edited sprites side by side at the same scale and in the same pose. Back returns to the color list, then the roster |
 | Pick a base color | The list shows each match action, binding and availability. Select the header inside the editor to switch colors |
@@ -42,10 +35,8 @@ customize their favorite color and leave the other five untouched.
 | Use a design in character select | Use the usual color action. Show the final color number and the corresponding sprite. Keep assist selection in its usual place |
 | Exit | Offer **Save**, **Discard** or **Keep Editing** when changes are pending. Return to Option Mode with Color Edit highlighted |
 
-The original editor saved colors to a VMU so players could use them on compatible arcade machines. To transfer
-designs to another PC installation, copy `umvc2_colors.json`. Binary compatibility with a
-Capcom vs. SNK VMU save or an original arcade machine is outside the scope of this design. The editor uses
-MVC2’s visual language throughout.
+To transfer designs, close the game and copy `umvc2_colors.json` to the new installation.
+Back up the destination file first if you already have designs there.
 
 <a id="palette-actions"></a>
 
@@ -65,7 +56,7 @@ availability and mirror conflicts. The visible number starts at 01 and the inter
 
 Choose Ryu, confirm color 03, edit his colors and save. Picking him with Heavy Punch (HP) in a match
 loads the edited color 03. Assist 1 (A1) picks color 05 when available. A1 and A2 select colors at this step.
-The player chooses an α, β or γ assist later if the rules allow it.
+After picking the fighter, choose α, β or γ as the assist type.
 
 - **Locked colors.** Assist 1 and Assist 2 request colors 05 and 06. A locked match input falls back to
   03 or 04 before the game resolves duplicate colors. The editor requires actual Secret Factor purchases,
@@ -253,5 +244,5 @@ directly from [the loader](../ports/port/snd/stage_music.c).
 
 See [the Linux commands](../ports/README.md#linux-32-bit-x86) and [the validation notes](validation/linux/CUSTOMIZATION.md).
 The disc-free tests cover decoder choice, buffer transitions, local store isolation, editor commands and
-palette protection. The integration scenarios use disposable A1 cards, generated audio and the player's
-extracted USA disc. The packaging test checks that no songs, disc content, personal designs or saves ship.
+palette protection. The integration scenarios use disposable A1 cards, generated audio and local data
+prepared from both Dreamcast discs. The packaging test checks that no songs, disc content, personal designs or saves ship.

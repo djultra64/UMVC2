@@ -13,7 +13,7 @@ The build mounts this directory read-only for the tests. The archive excludes it
 ```sh
 export MVC2_LINUX_TESTS=ON
 export MVC2_TIMING_DISC="$DISC"
-sh ports/tools/linux/build.sh 0.3.2-internal.5 "$OUT"
+sh ports/tools/linux/build.sh 0.3.2 "$OUT"
 ```
 
 Without `MVC2_TIMING_DISC`, CTest reports `ultimate_timing` as skipped. Inspect the
@@ -21,7 +21,8 @@ CTest results before counting the retail data checks as passed.
 
 | Checks | Evidence |
 |---|---|
-| L14, selection and team tests | Enumerate 4,490,640 ordered teams with all assist choices. Check partial picks, duplicate rejection, both Wolverines, mirrors, CPU trios, undo, free calls and rematch. |
+| [Team selection](../ports/tests/test_ultimate.c) | Check 4,490,640 ordered lineups of the 56 returning fighters, including every assist choice. Check partial picks, duplicate rejection, both Wolverines and eligibility to assist from either reserve slot. |
+| [Additional fighters](mods/fighters/arcade.md#verification) | Verify all four newcomers in the shop, on the globe, in CPU teams and on rematch. Compare purchased access with Unlock All. |
 | Combat and guard | Compare damage and CPU parity at all 32 indices. Exercise KO entry, manual re-block, beam phases, meter awards, charges and victim tracking. The guard fixture takes a fourth Chun-Li stomp through native collision, damage and the defender's first actionable step. |
 | Routes, powers, motion, landing and projectiles | Drive controlled states through the eight repetition detectors, meter checks, input boundaries, hit-stop, target changes, interruption and cleanup. These fixtures also exercise negative cases such as block and an assist hit. |
 | Retail timing | Read animation and collision data for all 56 fighters. Sweep body boxes against changed attacks from both sides. Measure first active and recovery steps, projectile placement, bounce variation and random draw counts. |
@@ -29,18 +30,18 @@ CTest results before counting the retail data checks as passed.
 ## Headless game checks
 
 Use a separate unstripped install of the same build for the scenarios that inspect game
-state. Set `GAME` to the directory containing `umvc2` and its SDL library, `BASE` to
-the clean install of `7c09fd0`, and `ARCHIVE` to `umvc2-linux-VERSION.tar.gz` with
-its adjacent checksum. Use the baseline install as built. Keep several GiB free under
-`TMPDIR` for the per-step dumps. Use a private extracted USA disc folder for `DISC`, the Japanese Dreamcast
-image or folder for `CVS2`, and a separate, writable directory for `DATA`. Use absolute paths.
+state. Set `GAME` to the directory containing `umvc2` and its SDL library and `ARCHIVE`
+to `umvc2-linux-0.3.2.tar.gz` with its adjacent checksum. Keep several GiB free under
+`TMPDIR` for the per-step dumps. Set `DISC` to the extracted USA disc, `CVS2` to the
+Japanese Dreamcast image or folder and `DATA` to a separate, writable data directory.
+Use absolute paths.
 
 ```sh
 cd ports/tests/scenarios
 MVC2_DATA="$DATA" "$GAME/umvc2" --prepare --disc "$DISC" --cvs2-disc "$CVS2"
 export UMVC2_TEST_DATA="$DATA"
 python3 -B linux_setup.py "$GAME" "$DISC" "$CVS2"
-python3 -B linux_balance.py "$GAME" "$DISC" --baseline "$BASE" --step 1
+python3 -B linux_balance.py "$GAME" "$DISC"
 python3 -B linux_rules_transition.py "$GAME" "$DISC"
 python3 -B linux_ultimate.py "$GAME" "$DISC"
 python3 -B linux_ultimate_roster.py "$GAME" "$DISC" --jobs 4
@@ -114,7 +115,6 @@ python3 -B linux_appimage.py "$ARCHIVE" "$DISC" --cvs2 "$CVS2" --extract
   Use `linux_maki_art.py` for the six costume colours, HUD, assist cards and lights.
   Check the four extra portraits against Cable and Iron Man with `linux_versus_portraits.py`.
   It checks the contrast between the orange and yellow bands beside Yun and Kyosuke.
-  Use `--baseline` to capture an older build without checking its bands.
   Omit `--clean` to see the full VERSUS lettering. Each capture needs a new output path.
   Pass the managed data directory to `test_snd_room` in the test build to exercise the live
   sound driver across team changes, mirrors and a restart.
@@ -133,14 +133,14 @@ python3 -B linux_appimage.py "$ARCHIVE" "$DISC" --cvs2 "$CVS2" --extract
   counters at each sampled step of a fixed Ruby Heart mirror. Before confirming the teams,
   `linux_balance.py` presses Down three times to select stock stage 2. This keeps the
   background's use of the shared random generator consistent with the reference even
-  when disc 2 expands the random stage pool. Without a baseline install, run the script
-  at its default interval against the checked-in reference. Record
-  that reference only from a clean control build. The transition scenario starts Ultimate,
+  when disc 2 expands the random stage pool. The default run checks the
+  [recorded reference](../ports/tests/scenarios/linux_balance.json) every ten frames.
+  The transition scenario starts Ultimate,
   quits and starts Original in the same process. It checks that two super-jump whiffs
   award 2 + 1 units in Ultimate and 2 + 2 in both Original runs. The menu, Original
   match and all three Abyss forms must have clear Ultimate combat state.
-- **Roster and encounters.** Twenty-eight Versus matches put every fighter on point and
-  in each reserve slot. The damage scenario controls spacing to compare the same hit on
+- **Roster and encounters.** Twenty-eight Versus matches put each of the 56 returning
+  fighters on point and in each reserve slot. The damage scenario controls spacing to compare the same hit on
   all nine changed defenders. The Arcade test shortens the route and all three boss
   forms so the game performs the replacements. It checks the exception on both sides and one team award.
 - **Move commands.** Send gamepad directions and attacks through the native command
@@ -149,8 +149,8 @@ python3 -B linux_appimage.py "$ARCHIVE" "$DISC" --cvs2 "$CVS2" --extract
   through a tag, whiff or block, and Captain Corridor β on each side. Land Hyper
   Mystic Smash and Beacon Bomb through the real air-to-ground transition. Only
   spacing and initial meter are adjusted in these matches.
-- **Presentation.** `linux_selection.py` requires Ultimate's character select to match Original
-  pixel by pixel in Versus and Training. Check two independent rematch cursors and the small
+- **Presentation.** With the base roster unlocked and no newcomers purchased, `linux_selection.py`
+  compares the two selection screens pixel by pixel in Versus and Training. Check two independent rematch cursors and the small
   lettering below the clock. The package test checks for the lettering in Ultimate Versus and
   Training and its absence in Original Arcade.
 

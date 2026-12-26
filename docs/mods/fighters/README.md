@@ -73,9 +73,9 @@ both sides, with both teammates alive.
 
 ## Preserve the mode boundary
 
-`host_fighter_select` enables complete, owned entries in local Ultimate Arcade, Versus and Training. Unlock All temporarily grants access to every complete entry. Use the session rule for this decision. The Arcade boss can temporarily suspend Ultimate combat adjustments while a selected fighter stays on the team. Original, JWong, demos and network play keep the standard roster.
+`host_fighter_select` enables complete, owned entries in local Ultimate Arcade, Versus and Training. Unlock All temporarily grants access to every complete entry. Use the session rule for this decision. The Arcade boss can temporarily suspend Ultimate combat adjustments while a selected fighter stays on the team. MVC2 Original, demos and network play keep the standard roster.
 
-Keep `load_type` and `pl_type` equal to the stable fighter ID through the draft, team order, assists, tags, rematches and CPU assignment. The ordinary unlock and colour masks remain in the original save format. The added cells use a separate mask. Random Select visits the available board cells. The Arcade CPU uses temporary draw tickets and maps them back to IDs before creating a team. Slots 24–26 are reserved for the three boss forms in the boss round.
+Keep `load_type` and `pl_type` equal to the stable fighter ID through character select, team order, assists, tags, rematches and CPU assignment. The ordinary unlock and colour masks remain in the original save format. The added cells use a separate mask. Random Select visits the available board cells. The Arcade CPU uses temporary draw tickets and maps them back to IDs before creating a team. Slots 24–26 are reserved for the three boss forms in the boss round.
 
 ## Verify a change
 
