@@ -1,27 +1,22 @@
 # Ultimate Marvel Vs. Capcom 2
 
-Marvel vs. Capcom 2, the Dreamcast version, for Windows and Linux (x86, 32-bit). It's built from the decompilation in the
-rest of this repo. It's not an emulator: the game's own C is compiled for the PC, and the port fills in what the
-Dreamcast and Sega's libraries did.
+Build the 32-bit x86 port for [Windows](#pc-windows-msys2-mingw32) or
+[Linux](#linux-32-bit-x86). To play a release, follow the [player guide](port/dist/PLAYING.md).
 
-**No game data is included.** You need both Dreamcast discs listed below.
+UMVC2 builds on [gibletto's decompilation and PC port](https://github.com/gibletto/mvc2-naomi-dc).
+The PC runs the Dreamcast game's C code with host implementations of the console services.
+The [architecture overview](#how-it-fits-together) explains how these pieces interact.
 
-This is a fork of [gibletto/mvc2-naomi-dc](https://github.com/gibletto/mvc2-naomi-dc). On top of its PC port it
-adds:
-
-- **Startup** loads or creates the profile silently, then starts the intro. Save failures still show a warning.
-  The opening's two name parades start and end past the 16:9 edges, so no tile pops in or out of view.
-- A **16:9 picture** (854 by 480) with widescreen stages, menus and gauges. The original camera, movement
-  and collision rules stay intact.
-- **Stages** share [one local list](port/dist/PLAYING.md#stages) in Versus and Training. London and
-  Osaka Arena each have two lighting variants. Option Mode controls ambient sounds separately.
-- **Option Mode** for Game Option, Controls, Video, Music and [Color Edit](port/dist/PLAYING.md#color-edit).
-- **Local music.** Open **Option Mode → Music → Customize Music** for the file names of
-  six screen themes and 31 stage tracks. Put FLAC, WAV or MP3 files under `mods/music/` beside
-  `umvc2.exe` or the AppImage. See [playback details](../docs/COLOR_EDIT_AND_MODS.md#music).
-- **netplay only between builds of this project**: the game's code id (`port/tools/game_id.py`) covers the changes in
-  `src/`, so a build of the upstream doesn't join these, and these don't join it.
-  Windows and Linux builds of the same release can play each other with the Original roster.
+- **[Local Ultimate](#local-ultimate-rules)** supports the 56 returning fighters and four
+  newcomers in Arcade, Versus and Training. [Secret Factor](../docs/GAME_MODES.md#saving)
+  tracks purchases and points across local matches.
+- **[Online Mode](NETPLAY.md)** connects Windows and Linux builds of the same release
+  using MVC2 Original. The [game ID](port/tools/game_id.py) depends on the game sources.
+- **[Widescreen](../docs/validation/linux/WIDESCREEN.md)** extends the picture to 854 × 480
+  while keeping the original camera, movement and collision rules. Versus and Training
+  share the [stage list](port/dist/PLAYING.md#stages).
+- **[Customization](../docs/COLOR_EDIT_AND_MODS.md)** includes remappable controls, Color Edit
+  and music replacement for six screen themes and 31 stage and boss tracks.
 
 ## Playing
 
@@ -46,8 +41,7 @@ For each game choose one of the following formats.
 | track 3 alone, raw or as an ISO        | `Marvel vs. Capcom 2 (USA) (Track 3).bin`, `mvc2.iso`   |
 | the files already extracted            | `1ST_READ.BIN` and the rest                             |
 
-The files are copied once, whatever the format. A CHD made with zstd (`chdman createcd -c cdzs,cdfl`) copies
-fastest.
+Disc Setup copies the required files once. For extracted files, keep each game in its own directory.
 
 The Linux AppImage can install signed updates. Windows 0.3.2 does not update itself.
 **Online Mode → Check for Updates** opens the releases page in your browser on Windows.
@@ -134,13 +128,13 @@ If SDL_GPU can't start (no Vulkan or Direct3D 12), OpenGL draws the game instead
 (`MVC2_RDTHREADS=n` sets the count; the picture is the same either way). `render =` in `umvc2.cfg` sets its quality,
 and `MVC2_RDQUALITY` overrides that for one run:
 
-- `exact` (the default): every pixel as the PowerVR2 draws it.
-- `fast`: nearest texel, one mip level per triangle.
-- `lite`: close to exact, in integers. `lite+fast` is the quickest at 640 by 480.
-- `half`: draws at 320 by 240 and shows each pixel as four. About 3.5 times faster, but small text and sprites lose
-  detail. Also `fast+half`.
-- `nofog`: no fog.
-- `nosort`: see-through triangles aren't sorted per pixel.
+- `exact` (the default) follows the PowerVR2 pixel rules.
+- `fast` uses the nearest texel and one mip level per triangle.
+- `lite` uses integer arithmetic and keeps texture smoothing. Combine it with `fast` for nearest sampling.
+- `half` renders at 427 × 240 and doubles each dimension to fill 854 × 480. Small text and sprites lose
+  detail. It can also be combined with `fast`.
+- `nofog` disables fog.
+- `nosort` skips per-pixel sorting for translucent triangles.
 
 ### Build options
 
@@ -169,15 +163,14 @@ set.
   as the window shows it).
 - `MVC2_PRESS=n:key,...` has player 1 press `start`, `up`, `down`, `left`, `right` or `b1` to `b6` at frame n.
   `n:coin` adds a coin; `n:taunt` holds the taunt's button.
-- `--dc` is accepted and ignored (it was the way to pick the Dreamcast version).
 - `MVC2_FRAMES_LOG=FILE` writes `umvc2-frames.log`'s lines there (a test run has none otherwise).
 - Use `MVC2_VMU=FILE` to persist test progress. A missing file starts a fresh profile.
 - Only `MVC2_UNLOCK` counts, not `unlock =`.
 - `MVC2_CLOCK=seconds` (UTC) fixes the clocks.
-- A test run doesn't show the setup screen: it needs the data folder or a disc folder, else it exits with a message.
-  `MVC2_SETUP_SCRIPT=step,...` shows it and drives it (`wait:N`, `page:NAME`, `find:TEXT`, `pad:BUTTON` on a
+- For a headless run, prepare data from both discs. To test the setup screen, supply
+  `MVC2_SETUP_SCRIPT=step,...` (`wait:N`, `page:NAME`, `find:TEXT`, `pad:BUTTON` on a
   virtual controller, `key:NAME`, `shot:FILE.bmp`). `MVC2_DATA=FOLDER` puts the data folder elsewhere, and
-  `MVC2_NO_SETUP=1` reads `dc =` or `disc` directly, as before the data folder.
+  `MVC2_NO_SETUP=1` reads `dc =` or `disc` directly. The second import is still required.
 
 ### Controls
 
@@ -209,7 +202,7 @@ controllers SDL doesn't know.
 
 | Key                                   |                                                                   |
 |---------------------------------------|-------------------------------------------------------------------|
-| Title menu, OPTION MODE               | Game Option, Controls, Video, Music and Color Edit                |
+| Main menu, Option Mode               | Game Option, Controls, Video, Music and Color Edit                |
 | F3                                    | frame times and frame rate                                        |
 | F10                                   | scaling: `aspect` (fit) or `integer` (whole multiples) |
 | F11, Alt+Enter                        | full screen, `desktop` or `exclusive` (set in VIDEO's FULL SCREEN) |
@@ -217,12 +210,13 @@ controllers SDL doesn't know.
 | Escape | Back in menus, cancel capture or leave local play outside the menus |
 | Enter | Confirm for player 1 |
 
-Option Mode → Controls includes the original Button Config screen and a page for each player. The player pages cover combat, menu, team selection and editor actions. Family detection follows the active pad and can be overridden separately for each player. The values of `p1 controller family` and `p2 controller family` are `auto`, `xbox`, `playstation` or `switch`.
+**Option Mode → Controls** includes the original Button Config screen and a page for each player. The player pages cover combat, menu, team selection and editor actions. Family detection follows the active pad and can be overridden separately for each player. The values of `p1 controller family` and `p2 controller family` are `auto`, `xbox`, `playstation` or `switch`.
 
 The [player guide](port/dist/PLAYING.md#keys) covers the defaults. The original binding names remain valid, including `p1 b1 = key:A, pad:x`. Button names in the file are positional SDL names. On screen, the labels reflect the selected controller layout. The port keeps bindings, settings and window size in `umvc2.cfg`.
 
-`unlock = all` in `umvc2.cfg` (or `MVC2_UNLOCK=1`) temporarily opens characters, colours and stages outside
-Arcade Original. Arcade Original always uses your actual collection and is the only mode that earns shop points.
+`unlock = all` in `umvc2.cfg` (or `MVC2_UNLOCK=1`) temporarily opens eligible fighters,
+colors and stages. **Single Player → MVC2 Original** always uses your own collection.
+Arcade and local Versus earn [shop points](../docs/GAME_MODES.md#saving) in both rulesets.
 
 The port saves your progress in `savegame.bin` and custom colors in `umvc2_colors.json`. Both files sit next to the
 executable or AppImage, or in `RECOMPLAUNCHER_DATA` when set. The save keeps the earlier 128 KiB format used by Flycast.
@@ -234,7 +228,7 @@ It's the same 32-bit (`i686`) build as on Windows, for a Steam Machine or any x8
 libraries. Releases are built with `sh tools/linux/build.sh VERSION OUTDIR`, inside `tools/linux/Dockerfile`'s image
 (Debian bullseye, so it needs glibc 2.31 or newer, with SDL 3.4.2). Development installs contain the `umvc2`
 executable. The release archive `umvc2-linux-VERSION.tar.gz` contains `umvc2-VERSION-i686.AppImage`, with
-`umvc2` packaged inside. The game keeps its data, `umvc2.cfg` and saves in the AppImage's folder.
+`umvc2` packaged inside. Data, `umvc2.cfg` and saves live beside the AppImage or in `RECOMPLAUNCHER_DATA` when set.
 
 The script uses Docker when available and falls back to Podman. Set `MVC2_CONTAINER_ENGINE` to select one.
 For an existing, trusted i386 image, set `MVC2_LINUX_IMAGE` to its local name. The script will skip both the

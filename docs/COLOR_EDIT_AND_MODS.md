@@ -68,7 +68,7 @@ After picking the fighter, choose α, β or γ as the assist type.
   factory appearance. Repeat keeps the agreed looks. A new opponent restores the winner's design and
   triggers a fresh comparison. A Training dummy uses the human player's controls.
 - **Local play.** Designs follow a fighter through order changes, tags and assists. Arcade CPU opponents,
-  demos and direct matches use the factory palettes. Ordinary picks require no extra confirmation.
+  demos and online matches use the factory palettes. Ordinary picks require no extra confirmation.
 
 ### Screen layout and flow
 

@@ -38,7 +38,7 @@ A failed write leaves the latest changes available for [retry](../ports/port/dis
 
 Each team has three distinct fighters. Choose one assist type per fighter.
 Either reserve can assist under the usual combat rules. Ultimate gives access to all
-56 returning fighters and up to four [additional fighters](mods/fighters/README.md).
+56 returning fighters and up to four [additional fighters](../ports/port/dist/PLAYING.md#extra-fighters).
 Each newcomer costs 2,000 points in the shop. Unlock All gives temporary access.
 
 The [combat rules](ULTIMATE_REBALANCE.md#combat) cover guard after a KO, meter gain,
@@ -69,7 +69,7 @@ See [keyboard and gamepad layouts](../ports/port/dist/PLAYING.md#keys).
 - **[Customize Music](COLOR_EDIT_AND_MODS.md#music)** lists six screen themes and 31 stage
   and boss tracks. The game looks for FLAC, WAV and MP3 files in that order. If a replacement
   cannot play, the loader tries the next candidate and falls back to the disc.
-- **[Training Tools](../ports/port/dist/PLAYING.md#local-modes)** show hitboxes, input history,
+- **[Training Tools](../ports/port/dist/PLAYING.md#training-tools)** show hitboxes, input history,
   damage and stun. The dummy can record and replay up to 3,600 frames of inputs.
 
 ## Online Mode

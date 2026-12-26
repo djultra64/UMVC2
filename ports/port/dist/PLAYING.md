@@ -1,7 +1,12 @@
 # Playing Ultimate Marvel Vs. Capcom 2
 
-The port runs the Dreamcast version of the game in a 16:9 window using your own disc data.
-This is a fork of [gibletto/mvc2-naomi-dc](https://github.com/gibletto/mvc2-naomi-dc).
+Play on Windows or Linux with your own Dreamcast discs. This project builds on
+[gibletto's PC port](https://github.com/gibletto/mvc2-naomi-dc).
+
+[Setup](#first-start-your-discs) · [Controls](#keys) · [Modes](#local-modes) ·
+[Training](#training-tools) · [Stages](#stages) · [Extra fighters](#extra-fighters) ·
+[Unlocks](#unlock) · [Netplay](#netplay) · [Color Edit](#color-edit) ·
+[Music](#custom-music) · [Settings](#settings) · [Saves](#saves) · [Upgrading](#upgrading)
 
 ## First start: your discs
 
@@ -87,59 +92,58 @@ walls and attack distances use the original playfield. Some older pages stay cen
 
 ## Local modes
 
-| Top row | Bottom row |
-|---|---|
-| Single Player | Score Attack |
-| Versus Mode | Score Ranking |
-| Online Mode | Option Mode |
-| Training Mode | Exit Game |
+The main menu has two rows. Left and Right wrap within a row. Up and Down switch
+rows. Back goes up one level or returns to the title from the main menu.
 
-Left and Right wrap within a row. Up and Down switch rows. Back goes up one level, and from the main menu to the title.
-**Online Mode** opens the network page (host, join, mode and delay) straight from the main menu; Back returns to it.
-**Exit Game** asks EXIT THE GAME? with YES or NO, NO first. YES closes the game, NO or Back returns to the menu.
-Open **Single Player → MVC2 Original** to play the original arcade ladder. **Single Player → Secret Factor**
-opens the shop and collection. The card file is still used when you save and load.
+| Top row | What it opens | Bottom row | What it opens |
+|---|---|---|---|
+| Single Player | Arcade or [Secret Factor](#unlock) | Score Attack | A high-score run in MVC2 Original |
+| Versus Mode | Local play with two connected controllers | Score Ranking | Saved scores |
+| [Online Mode](#netplay) | Host or join a match in MVC2 Original | [Option Mode](#option-mode) | Game settings, controls, video, music and color |
+| Training Mode | Pick both teams and practice | Exit Game | Confirm to quit. The default is No. |
 
-**Versus Mode** requires two connected controllers. In **Single Player**, **Versus Mode** and
-**Training Mode**, choose **MVC2 Original** for the usual rules or **Ultimate** for rebalanced local play.
-Direct matches under **Online Mode** and **Score Attack** use Original.
+### MVC2 Original and Ultimate
 
-In **Ultimate**, pick three different fighters and an assist type for each. The two Wolverines count
-as different fighters. You can match your opponent's picks. Both modes use the Dreamcast globe.
-Ultimate skips fighters already on your team and adds [the newcomers](#extra-fighters) as you unlock them.
-Both reserves can assist under the usual conditions. Each side starts with one bar of super meter
-and 144 life per fighter. The **Ultimate** badge below the timer identifies the active rules: it is there
-whenever the health bars are, hyper combos included, and goes when they go.
-Both sides use Original rules during all three forms of Abyss, so the badge disappears for that fight.
-Arcade and local Versus both earn [Secret Factor points](#unlock) under either set of rules.
+Choose either ruleset in **Single Player**, **Versus Mode** or **Training Mode**.
+Arcade and local Versus earn [Secret Factor points](#unlock) under both rulesets.
+Arcade cycles through all available stages before repeating one, even after a continue.
 
-In **Single Player**, the fights of a run never repeat a stage, continues included, until every stage in the roll has been played.
+**MVC2 Original** uses the classic roster. **Ultimate** gives you the 56 returning
+fighters plus any [newcomers](#extra-fighters) you have unlocked. In Ultimate, pick three
+different fighters and choose α, β or γ for each. Both reserves can assist. You can
+match your opponent's picks, and the two Wolverines count as different fighters.
 
-Try Rogue's new solo super with quarter-circle back and both punches, or Thanos's air throw with
-forward or back and heavy punch. Sakura can enter Dark Form for two bars. After three forced
-repetitions of a listed loop, the next starter sends the defender into a recoverable fall.
-A defensive opening resets the count. Normal finishers and Delayed Hyper Combos remain available.
+Each Ultimate fighter starts with 144 life and each team with one bar of meter. The
+badge below the timer appears with the health bars, including during Hyper Combos.
+It disappears during all three forms of Abyss, when both sides use Original combat rules.
 
-After a local Versus fight, both players can confirm **Rematch** to replay the same stage with the
-starting teams and order. Either player can choose **Character Select** with Up or Down and Confirm,
-or use Back. In Training, pause and choose **Reset Fight** to
-restart with the same teams and stage. Use the Training Menu to change players or the stage, or to control the dummy.
+Try Rogue's one-bar finisher with quarter-circle back and both punches, Thanos's air
+throw with forward or back and heavy punch, or Dark Sakura for two bars. After three
+uninterrupted repetitions of a [listed combo loop](https://github.com/djultra64/UMVC2/blob/main/docs/ULTIMATE_REBALANCE.md#repetition),
+the next starter sends the defender into a recoverable fall. A chance to defend resets
+the count. You can still finish with a different move or a Delayed Hyper Combo.
 
-**Random Select.** On the character select, hold **Left** or **Right** for half a second. The cursor jumps
-between fighters until you let go, and any attack button picks the one it is on. You then choose the assist type as
-usual. It works in every mode that uses this screen.
+### Character select and rematches
 
-**Move List.** Pause any fight and choose **Move List** to see the special moves and Hyper Combos of the
-three fighters on your team. Left and Right switch fighters and Up and Down change pages. The icons show
-which punch or kick to press, and Hyper Combos are in gold. Back returns to the pause menu. In a local Versus
-fight, the player who paused sees their own team.
+- **Random Select** starts when you hold Left or Right for half a second. Release
+  the direction to stop the cursor. Press an attack button to pick the fighter and
+  color, then choose an assist type. Ultimate skips fighters already on your team.
+- **Rematch** keeps the stage and starting teams in the same order when both Versus
+  players confirm. Either player can choose **Character Select** or press Back.
+- **Move List** is on the local pause menu. Left and Right switch teammates. Up and
+  Down change pages. Icons show which punch or kick to press. Hyper Combos appear
+  in gold. In Versus, the list belongs to the player who paused. Back closes it.
 
-**Training Menu.** Its pages are laid out for a wide screen. Move with all four directions between the two
-columns, and press Down from the last row to reach **Exit**.
+### Training Tools
 
-**Training Tools.** In Original or Ultimate, pause and open **Training Menu → Training Tools**.
-Choose a row with Up or Down and change its value with Left or Right. Use Start to return directly to
-the fight. The three displays start off. Enable any combination and keep it for the current session.
+Pause Training in either ruleset. **Reset Fight** restarts with the same teams and
+stage. Open **Training Menu** to change players or stages or control the dummy.
+Use the four directions to move between the two columns. Down from the last row
+reaches **Exit**.
+
+Open **Training Menu → Training Tools**. Choose a row with Up or Down and change
+its value with Left or Right. Start returns to the fight. The three displays start
+off. Enable any combination for the current session.
 
 - **Combo Damage** puts the attacker's results under the opposing life bar. Damage, Total Damage and
   Combo show the last hit, the combo's combined damage and its hit count. The second number in each
@@ -362,34 +366,38 @@ heavy kick or crouching light kick. It misses after the launcher and the crouchi
 The three hypers can also be entered during another move and are done when it ends (Delayed Hyper Combo), and he can be
 part of a Team Hyper Combo. He has the normal throws, launcher, air combos, tag, snapback and assist calls of every fighter.
 
-## OPTION MODE
+## Option Mode
 
-Option Mode has six entries in two rows. The top row has **Game Option**, **Controls** and **Video**.
-The bottom row has **Music**, **Color Edit** and **Exit**. Left and Right move
-along a row and wrap. Up and Down change rows. **Game Option** includes **Unlock All**.
-Back leaves any page, and **Exit** returns to the
-main menu. Each settings page explains grayed-out rows. The port saves settings in `umvc2.cfg`.
-The PC pages are unavailable during a direct match.
+Left and Right wrap within each row. Up and Down switch rows. Back goes up one level.
+Each page explains any grayed-out options. The game saves your choices in `umvc2.cfg`.
 
-| Page     | Rows |
-|----------|------|
-| CONTROLS | **BUTTON CONFIG.** (the game's own page, for what each button does); **PLAYER 1** and **PLAYER 2**, each a page of keys (below) |
-| VIDEO    | **RENDERER** (GPU, OPENGL, SOFTWARE); **RESOLUTION** (see Settings); **SPRITES** and **HUD FILTER** (GPU renderer only); **FULL SCREEN** (OFF, DESKTOP, EXCLUSIVE); **SCALING** (Fit or Integer, as F10) |
-| MUSIC    | **CUSTOMIZE MUSIC** opens the illustrated list of file names and formats. **OUTPUT**, **VOLUME** and **STAGE EFFECTS** control the device, master level and ambient sounds. On Windows, **MODE** offers SHARED (the default) or EXCLUSIVE. |
-| ONLINE MODE (main menu) | **HOST A GAME**; **JOIN ON THIS NETWORK**; **JOIN WITH CODE OR IP**; **MODE** (ROLLBACK or DELAY); **INPUT DELAY** (AUTO, AUTO (PREFER DELAY), AUTO (PREFER ROLLBACK), 0 to 6 FRAMES). See Netplay below |
-| COLOR EDIT | Confirm a fighter, then choose a color from the list. See [Color Edit](#color-edit). |
-| GAME OPTION | The original rows (difficulty, time, damage, speed, sound, default settings), plus **UNLOCK ALL** (ON or OFF, at once) |
+| Position | Page | What you can change |
+|---|---|---|
+| Top left | Game Option | Difficulty, time, damage, speed, sound, [Unlock All](#unlock) and defaults |
+| Top center | Controls | Button Config and individual [Player 1 and Player 2 bindings](#bindings) |
+| Top right | Video | [Renderer](#settings), resolution, sprite and HUD filters, fullscreen and scaling |
+| Bottom left | Music | Output device, volume, stage effects and the [Customize Music guide](#custom-music). Windows also offers Shared and Exclusive output. |
+| Bottom center | [Color Edit](#color-edit) | Preview and edit a fighter's six colors |
+| Bottom right | Exit | Return to the main menu |
 
-**Bindings.** Move up or down to see the next group of actions. Choose a keyboard or controller slot with Left and Right, press Confirm, then press the new key or button or move a stick. Release the control before using it on the next screen. Escape cancels capture. Waiting five seconds also cancels it. Delete, Backspace or Undo clears the selected slot.
+### Bindings
 
-Actions used on different screens can share a button. Within one set of controls, assigning an input to another action moves it. The six color buttons and Undo stay separate. Default Settings resets that player's mappings and returns Family to Auto. The port keeps these choices in `umvc2.cfg`. The stored SDL names describe physical positions, so `pad:a` means the south button even on a Switch controller.
+Open **Controls → Player 1** or **Player 2**. Move up or down through the actions.
+Select a keyboard or controller slot with Left or Right. Press Confirm, then press
+the new key or button or move a stick. Release the control before using it on the
+next screen. Escape or five seconds without input cancels capture. Delete, Backspace
+or Undo clears the selected slot.
 
-**Code field.** Type or paste a code or address with Ctrl+V. Enter joins and Escape leaves. On a controller, press Confirm to open the editor. Up and Down change the character, Left and Right move between characters, Confirm joins and Back cancels.
+Actions on different screens can share a binding. Within the same group, assigning
+a binding to another action moves it. The six color buttons and Undo stay separate.
+Default Settings resets that player's mappings and returns Family to Auto. The SDL
+names in `umvc2.cfg` describe physical positions. For example, `pad:a` is the south
+button on every controller.
 
 ## Color Edit
 
-Open **Option Mode → Color Edit**. Confirm a fighter, move Up or Down to preview the six colors,
-then confirm a color to edit it. Back returns one step at a time through the color list and grid
+Open **Option Mode → Color Edit**. Choose one of the 56 returning fighters. Move Up or Down to
+preview the six colors, then confirm a color to edit it. Back returns one step at a time through the color list and grid
 to Option Mode. Reopening Color Edit returns to the last fighter you used this session.
 
 The list shows which button picks each color **in a match**. Labels follow your current device and bindings.
@@ -429,7 +437,7 @@ Unlock All leaves that requirement in place.
 Both local players share the A1 collection. In a mirror match the game chooses distinct color numbers.
 If the two designs look identical, the player picking second can use the original or pick again. **Both
 Original** restores both appearances for this match when the first design copies the second original.
-These choices leave saved designs intact. Direct matches use factory colors.
+These choices leave saved designs intact. Online matches use factory colors.
 
 ## Settings
 
@@ -615,32 +623,36 @@ audio_exclusive = on
 
 ## Netplay
 
-Two players over a LAN or the internet ([GekkoNet](https://github.com/HeatXD/GekkoNet)), each using their own
-player 1 controls. Both players need the same release of this project and both discs installed.
-The upstream project uses a different game ID. Windows and Linux builds of the same release share
-a game ID and can play each other. Online matches use the Original roster. Both players start from
-the game's defaults, with no saves read or written, and use the host's unlock setting. The options and
-pause are off while playing. Escape leaves.
+Open **Online Mode** from the main menu. Both players need the same UMVC2 release
+and both discs installed. Windows and Linux can play together. Each player uses their
+own Player 1 controls. Matches use MVC2 Original, the game's defaults and the host's
+unlock setting. Progress stays local. Pause and Options are disabled. Escape leaves
+the match.
 
-Choosing HOST or JOIN restarts the game, and its pages (the code, the wait, why it ended) are drawn in the look of OPTION MODE.
-The port makes that look at run time from your own disc and keeps it for those few seconds in `umvc2_lobby.tmp` next to
-the saves; the game that starts reads it and deletes it. `--host` and `--join` on the command line have no such file, so
-their pages are plain ones. Both are the same netplay.
+### Host or join
 
-**From the game:** the main menu's **ONLINE MODE**:
+1. One player chooses **Host a game**. The game restarts and displays a code. Copy
+   it with Ctrl+C or the north face button. Share it privately with the other player.
+2. On the same LAN, the other player can choose **Join on this network** to join
+   the first available host. Otherwise, choose **Join with code or IP**, paste the code
+   or `IP:PORT` with Ctrl+V and press Enter. On a controller, press Confirm to edit,
+   Up or Down to change a character and Left or Right to move between characters.
+   Confirm joins and Back cancels. Escape closes the keyboard entry field.
+3. If the guest also receives a code, the host enters it in **Their code**.
 
-- **Host a game:** the game restarts and waits for the other player, showing your code. Ctrl+C (or the north face button) copies it.
-  Send it to them. On the same network they don't need it.
-- **Join on this network:** joins the first game hosted on your network.
-- **Join with code or IP:** type or paste (Ctrl+V) the host's code, or an `IP:PORT`, then press Enter. On a pad,
-  press Confirm and build the code one character at a time with up and down.
-- **Mode** and **Input delay:** leave them on Rollback and Auto, which suit a LAN, a good connection and a far one. See
-  "The feel" below. They're kept in `umvc2.cfg` as `net_mode` and `net_delay`.
+### Mode and input delay
 
-If a router blocks the joining side, their screen shows a code of their own. The host pastes it into **Their code**
-on their screen, and then both routers let the other side in.
+Start with **Rollback** and **Auto**. The menu also offers Delay, Auto (Prefer Delay),
+Auto (Prefer Rollback) and fixed delays from 0 to 6 frames. The game saves your choices
+as `net_mode` and `net_delay` in `umvc2.cfg`. See [connection timing](#connection-timing)
+for how these settings interact.
 
-**From the command line.** The examples use `umvc2.exe` on Windows. On Linux, run the AppImage with the same
+**Check for Updates** is on this same page. See [upgrading](#upgrading) for the
+Windows and Linux update procedures.
+
+### Command line and configuration
+
+The examples use `umvc2.exe` on Windows. On Linux, run the AppImage with the same
 arguments.
 
 - `umvc2.exe --host` (or `--host PORT`) hosts.
@@ -675,31 +687,30 @@ only someone with the code can join or listen in. If the two games ever go out o
 cheat changing one side's memory), the match stops and says so. At the end, the screen shows how often the other
 side's input stopped for a tenth of a second or more, which points to a bad connection or a lag switch.
 
-The feel:
+### Connection timing
 
-- **Rollback** (the default): `net_delay` frames of input delay, and up to `net_prediction`
-  frames (8) played ahead of the other side's input, then fixed when it arrives. Each side keeps its own delay: more
-  delay means fewer corrections on your own screen, and the other player's game is the same either way.
-  `net_delay = auto` (the default) picks it from the ping as the session starts and again as each match starts,
-  and keeps it for the match: enough for the trip, its jitter and 4 ms to spare, up to `net_delay_most` (2, or 3 on
-  a screen of 120 Hz or more, which shows each frame sooner). What the ping needs past that is rolled back.
-  `auto_delay` (Auto, prefer delay) goes up to 6 frames, enough to cover a long trip: the game feels heavier, but
-  there are far fewer corrections. `auto_rollback` (Auto, prefer rollback) stays at 1: snappier, but on a long trip
-  the characters jump more when they're corrected. A number from 0 to 10 keeps it fixed.
-  **If the other player seems to teleport** (Magneto's dashes show it most), raise your own delay: Auto (prefer
-  delay). More delay, less teleporting, and it only changes your side. A frame of delay for each 33 ms of ping
-  takes it away completely.
-- **Delay-based** (`net_mode = delay`): each frame waits for the other side's
-  input, and nothing is ever replayed. The delay is at least what the ping needs.
+- **Rollback** displays the action while waiting for remote inputs. When they arrive,
+  the game corrects any wrong predictions. The default prediction window is eight frames.
+  Each player chooses their own input delay. More delay reduces visible corrections on
+  that player's screen.
+- **Delay** waits for inputs from both sides. If either player chooses Delay, both
+  use it with the longer delay. On a wired LAN, try one frame of delay. With zero
+  added delay each frame waits for the other player's input.
 
-The two sides play the lower of their settings: if one plays delay-based, both do, with the longer delay. The
-smaller prediction wins, and both run at the slower side's frame rate. A button pressed while the game holds a frame
-or waits on a late packet counts in the next frame instead of being lost.
+In Rollback, `net_delay = auto` uses the connection's ping and variation at the start
+of each match. It allows 4 ms of extra time, up to `net_delay_most`. The default cap is
+two frames, or three on a screen running at 120 Hz or more. If the opponent appears
+to jump between positions, try **Auto (Prefer Delay)**.
 
-**A LAN tournament:** go wired, with both sides on delay-based and one frame of delay (`net_mode = delay`,
-`net_delay = 1`). On a wired LAN the inputs arrive within a few milliseconds, so nothing is ever replayed, and a late
-packet holds both screens for a frame rather than redrawing something both players already saw. `net_delay = 0` adds
-no latency on top of the board's own, but makes each frame wait for the other side's input.
+| Input delay | Value in `umvc2.cfg` | Effect in Rollback |
+|---|---|---|
+| Auto | `auto` | Balances input delay and corrections using the measured connection |
+| Auto (Prefer Delay) | `auto_delay` | Allows up to six frames of delay to reduce corrections |
+| Auto (Prefer Rollback) | `auto_rollback` | Caps delay at one frame for a quicker response |
+| Fixed | A number from `0` to `10` | Keeps the chosen delay. The in-game menu offers 0–6. |
+
+The two games use the smaller prediction window and the slower frame rate. A button
+pressed while a frame is held or a packet is late counts on the next frame.
 
 ## Sound
 
@@ -737,7 +748,7 @@ This changes only the examples. It leaves your files and settings alone.
 The four **Stages** pages cover 31 stage and boss tracks. Burning City alternates between
 `burning_city` and `burning_city_alt`. A missing alternate uses the main track. For any one name,
 the game tries FLAC first, WAV second and MP3 last. Earlier stage file names still work.
-When no replacement plays, the game keeps the original music. Your choices stay local in a direct match.
+When no replacement plays, the game keeps the original music. Each player hears their own music in an online match.
 
 The title track plays once after the logo. Start cuts it. It fades out over six seconds after the
 announcer says the game name. Use a track without the voice because the game plays that separately.
@@ -751,8 +762,8 @@ the mixer briefly limits those peaks. Your files stay unchanged.
 
 ## Saves
 
-The game loads your progress automatically and goes straight to the intro. It creates `savegame.bin` next to the
-game when you start a fresh profile. Purchases, balances and eligible results save automatically, and the game
+The game loads your progress automatically and goes straight to the intro. A new profile creates
+`savegame.bin` beside the game or in `RECOMPLAUNCHER_DATA` when set. Purchases, balances and eligible results save automatically, and the game
 keeps any VS.COM export created in an earlier version up to date. Rapid changes to settings or bindings are
 grouped. You see a message only if saving fails.
 
@@ -764,7 +775,7 @@ If the profile cannot be read at startup, you can continue temporarily. Back up 
 ## Upgrading
 
 On Linux, the AppImage checks for a newer signed UMVC2 release in the background when it starts. The title screen,
-main menu or online lobby can offer **DOWNLOAD AND INSTALL**, **NOT NOW** or **SKIP THIS VERSION**. **NOT NOW** asks
+main menu or Online Mode can offer **DOWNLOAD AND INSTALL**, **NOT NOW** or **SKIP THIS VERSION**. **NOT NOW** asks
 again next launch. **SKIP THIS VERSION** remembers that release. After installation, choose **RESTART NOW** to load
 it immediately or **LATER** to load it at your next launch.
 
@@ -805,19 +816,28 @@ settings, saves and other local files.
 
 ## Linux and a Steam Machine
 
-The Linux archive contains `umvc2-VERSION-i686.AppImage`, a 32-bit x86 program. It needs the system's 32-bit C
-library and FUSE. The GPU renderer needs a 32-bit Vulkan driver, and the GL renderer needs a 32-bit OpenGL driver.
-SteamOS and Steam install these. Unpack the archive into a writable folder. The game keeps its `data/` folder,
-`umvc2.cfg` and saves next to the AppImage.
+The AppImage is a 32-bit x86 program. It needs 32-bit support, glibc 2.31 or newer
+and the 32-bit driver for your chosen graphics backend (Vulkan or OpenGL).
+Extract the archive into a writable folder. Keep `data/`, `umvc2.cfg` and your saves
+beside the AppImage, or in `RECOMPLAUNCHER_DATA` if a launcher sets it.
 
-To check a build from a terminal, run `./umvc2-VERSION-i686.AppImage --version` with the actual filename.
-This prints the embedded version without launching the game or writing to your profile.
+Replace `VERSION` with the version you downloaded. The following commands make the
+file executable and print its embedded version without starting a game.
 
-On a Steam Machine or Steam Deck, in Desktop Mode:
+```sh
+chmod +x umvc2-VERSION-i686.AppImage
+./umvc2-VERSION-i686.AppImage --version
+```
 
-1. Unpack it (say into `~/Games/umvc2`).
-2. Have your disc images somewhere on the machine (an SD card works).
-3. Start the AppImage and choose them on the setup screen, or put the Marvel vs. Capcom 2 image in `disc` first.
-4. In Steam, choose Games, "Add a Non-Steam Game to My Library", Browse, and pick the AppImage.
+Run `./umvc2-VERSION-i686.AppImage` to play. If FUSE is unavailable, use
+`./umvc2-VERSION-i686.AppImage --appimage-extract-and-run`.
 
-Back in Game Mode it's in your library, and the controller works like on a PC.
+### Steam Deck and Steam Machine
+
+1. In Desktop Mode, extract the archive into a folder such as `~/Games/umvc2`.
+2. Start the AppImage and follow [Disc Setup](#first-start-your-discs) with both
+   Dreamcast discs. You can also put both images in `disc/` before starting.
+3. In Steam, open **Games → Add a Non-Steam Game to My Library**, choose **Browse**
+   and select the AppImage. If you used `--appimage-extract-and-run` above, add it
+   to the shortcut's launch options.
+4. Return to Game Mode and open the game from your library.

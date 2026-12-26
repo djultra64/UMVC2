@@ -11,14 +11,14 @@
 
 The top row contains Single Player, Versus Mode, Online Mode and Training Mode.
 The bottom row contains Score Attack, Score Ranking, Option Mode and Exit Game.
-Left and Right wrap within a row. Up and Down move between rows. Back returns to the previous selection.
+Left and Right wrap within a row. Up and Down move between rows. Back goes up one level or returns to the title from the main menu.
 
 | Entry | What you can do |
 |---|---|
 | Single Player | Start Arcade with MVC2 Original or Ultimate. Open Secret Factor to buy unlocks, see your collection or reset progress. |
 | Versus Mode | Connect two controllers, choose MVC2 Original or Ultimate, then pick the stage and teams. |
 | Online Mode | Host a game, join over LAN or enter a code or IP address. Online fights use MVC2 Original. |
-| Training Mode | Choose either ruleset and pick both teams. Use [Training Tools](../ports/port/dist/PLAYING.md#local-modes) to view hits and inputs or record a dummy response. |
+| Training Mode | Choose either ruleset and pick both teams. Use [Training Tools](../ports/port/dist/PLAYING.md#training-tools) to view hits and inputs or record a dummy response. |
 | Score Attack | Play for a high score under MVC2 Original rules. |
 | Score Ranking | View the saved rankings. |
 | Option Mode | Change game options, controls, video, music or [fighter colors](COLOR_EDIT_AND_MODS.md#editor). |
@@ -28,7 +28,7 @@ Left and Right wrap within a row. Up and Down move between rows. Back returns to
 
 ## Online Mode
 
-Windows and Linux players can play each other using the same version. Choose **Host a game**
+Windows and Linux players can connect using the same release. Choose **Host a game**
 and send the code privately to the other player. They can use **Join with code or IP**,
 or **Join on this network** on the same LAN. If the guest also receives a code, the host
 enters it in **Their code**.

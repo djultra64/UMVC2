@@ -1,6 +1,8 @@
 # Netplay
 
-How netplay works, for anyone reading or changing it. How to play is in `port/dist/PLAYING.md`.
+Online Mode uses MVC2 Original. Windows and Linux players can connect with matching releases.
+For hosting, joining and input delay, see the [player guide](port/dist/PLAYING.md#netplay).
+This document covers how the two games stay in sync.
 
 ## An example
 
@@ -37,10 +39,11 @@ so neither player sees the other's address.
   rollback, and the checksum both sides compare.
 - The front end: `port/sdl/netplay.c` (Windows, Linux). It fills in a `NET_FRONT`: its clock, the connecting screen,
   whether it can roll back, and its display's rate if that's fixed.
-- The pages around a game (your code, the wait, why it ended): `port/sdl/netmenu_sdl.c`, drawn outside the game's frame loop.
-  Started from OPTION MODE's NETWORK page they carry the look of OPTION MODE, kept by `port/sdl/lobby_kit.c` in
-  `umvc2_lobby.tmp` next to the saves for the restart and deleted when read; started with `--host` or `--join` they are plain.
-  Drawing only: the events, the `net_*` calls and the texts are the same either way.
+- [Connection screens](port/sdl/netmenu_sdl.c) show the code, wait for the other player
+  and explain why the session ended. Selecting **Online Mode** from the main menu uses
+  the game's Options artwork. [lobby_kit.c](port/sdl/lobby_kit.c) saves it across the restart
+  in `umvc2_lobby.tmp` beside the profile. The new process deletes that file after reading it.
+  Starting with `--host` or `--join` uses plain screens and the same network code.
 
 ## Rollback and delay-based
 

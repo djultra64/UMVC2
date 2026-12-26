@@ -1,11 +1,14 @@
 # How Marvel vs. Capcom 2 works
 
-A tour of the Marvel vs. Capcom 2 arcade program, written from this source. It covers how the game fits together:
-what happens each frame, how a button press turns into a fireball, how six fighters share one fight, and why the code
-looks the way it does. You don't need to read C to follow it. The code samples are for those who do, and every name in
-`code font` is a real name you can search for in the source.
+This guide covers the original NAOMI and Dreamcast programs. It explains what happens
+each frame, how a button press turns into a fireball and how six fighters share one fight.
+You can follow it without reading C. To look up an example in the source, search for the
+names in `code font`.
 
-Before you start:
+For the PC release, see [game modes and progression](GAME_MODES.md), the
+[Ultimate rebalance](ULTIMATE_REBALANCE.md) and [online play](../ports/port/dist/PLAYING.md#netplay).
+
+## Terms used in this guide
 
 - **Frame** means one video frame, about 1/60 of a second. Almost everything in the game is counted in frames.
 - **Step** means one run of the fight's logic. Most frames are one step, but some are two (see "Turbo"), and a fighter
@@ -609,7 +612,7 @@ At turbo:
 
 8 frames of down, 8 of down-forward, 8 of forward, then light punch. The Hadouken comes out:
 
-[Picture: Hadouken 8/8/8 working](https://github.com/gibletto/mvc2-naomi-dc/blob/db224539a8bca96df171c8eff949b96473206fb6/docs/images/hadouken_8_8_8_lp.png) (upstream's; UMVC2 keeps no game screenshots in its repository)
+[Picture: Hadouken 8/8/8 working](https://github.com/gibletto/mvc2-naomi-dc/blob/db224539a8bca96df171c8eff949b96473206fb6/docs/images/hadouken_8_8_8_lp.png) (upstream reference)
 
 10 frames of down, 10 of down-forward, 10 of forward, then light punch. No Hadouken. On frame 9 the check runs three
 times: once for the step, once for the extra step and once for the crouch settling in. The timer hits 0 with down still held, so down-forward on frame

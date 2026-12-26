@@ -46,9 +46,9 @@ Both builds are 32-bit x86. On Linux, install the 32-bit driver for your chosen 
 |---|---|---|
 | Roster | 56 classic fighters | 56 returning fighters plus four unlockable newcomers |
 | Local play | Arcade, Versus, Training and Score Attack | Arcade, Versus and Training |
-| Online play | Windows and Linux together | Local play only in 0.3.2 |
+| [Online play](ports/port/dist/PLAYING.md#netplay) | Windows and Linux together | Unavailable in 0.3.2 |
 
-In **Ultimate**, pick three different fighters and an assist type for each. Both reserves can assist. The badge under the timer shows when the rebalance is active.
+In **[Ultimate](docs/GAME_MODES.md#ultimate)**, pick three different fighters and an assist type for each. Both reserves can assist. The badge under the timer shows when the rebalance is active.
 
 Magneto’s fourth uninterrupted ROM starter gives the defender a way out. Storm earns less meter from repeated misses during a super jump. Sentinel takes more damage and his low laser stays blockable through its last active frames. Cable’s third consecutive airborne Hyper Viper Beam in the same combo deals less damage. [Read the full rebalance guide](docs/ULTIMATE_REBALANCE.md)
 
@@ -66,7 +66,7 @@ Open **Option Mode → Game Option → Unlock All** to try everyone immediately.
 ## Play another set
 
 - **Local Versus** needs two connected controllers. Pick a stage and confirm a rematch to keep the teams and starting order. The [stage list](ports/port/dist/PLAYING.md#stages) includes 11 additions, from Aomori to Osaka Storm.
-- **Training** lets you see hitboxes, input history, damage and stun. Record up to 3,600 frames of dummy inputs and loop a response. Pause to check the Move List for all three teammates.
+- **[Training](ports/port/dist/PLAYING.md#training-tools)** lets you see hitboxes, input history, damage and stun. Record up to 3,600 frames of dummy inputs and loop a response. Pause to check the Move List for all three teammates.
 - **Online Mode** uses MVC2 Original. It connects two players over LAN or the internet with rollback or delay-based netplay. Use the same version of this project on both machines. Choose **Host a game** and share the code with your opponent, or join on the local network. [Connection guide](ports/port/dist/PLAYING.md#netplay)
 - **Controls** follow the last keyboard or controller used. Remap each player’s actions or select a controller family under **Option Mode → Controls**. The default south button is Xbox A, PlayStation Cross or Switch B. [Keyboard and controller layout](ports/port/dist/PLAYING.md#keys)
 - **Customization** includes [Color Edit](ports/port/dist/PLAYING.md#color-edit), sprite and HUD filters, integer scaling and [custom music](ports/port/dist/PLAYING.md#custom-music). Replace 31 stage and boss tracks and six screen themes with your own FLAC, WAV or MP3 files.
