@@ -1509,6 +1509,9 @@ void nlObjPutSide(int* obj, int side, float minw, float inset, int mode, float z
     int trans = mode & 16;     /* mode bit 16: translucent groups are drawn again too (a row's choice) */
     int wide = mode & 32;      /* mode bit 32: over the whole canvas, the 4:3 picture too (behind what is drawn there) */
     mode &= 15;
+    if (RD_X0 == 0 && !wide) {
+        return;     /* 4:3: there are no sides */
+    }
     if (obj == NULL || (obj[0] != 0 && obj[0] != 1) || rd_discard) {
         return;
     }
@@ -1877,7 +1880,7 @@ void nlStageBackdrop(float z) {
     s.tex_alpha = 1;
     s.fog = RD_FOG_NONE;
     s.origin = RD_SCENE;
-    for (k = 0; k < 2; k++) {
+    for (k = 0; k < 2 && RD_X0 != 0; k++) {
         float x0 = k == 0 ? -(float)RD_X0 - 4.0f : (float)RD_GAME_W;
         float x1 = k == 0 ? 0.0f : (float)RD_GAME_W + (float)RD_X0 + 4.0f;
         memset(v, 0, sizeof v);

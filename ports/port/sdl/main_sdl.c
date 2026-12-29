@@ -511,8 +511,8 @@ void host_hud(int on)
         rd_hud_force = 0;
         return;
     }
-    if (on) hud_fight = 60;
-    rd_hud_dx = on ? 60 : 0;
+    if (on) hud_fight = RD_X0 != 0 ? 60 : 0;
+    rd_hud_dx = on && RD_X0 != 0 ? 60 : 0;
 }
 
 /* the model about to be drawn keeps its place in the wide HUD: the clock's digits, in the middle (bg_hud.c) */

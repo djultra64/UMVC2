@@ -8,7 +8,8 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { W = RD_WIDTH, H = RD_HEIGHT };
+enum { W = RD_PAGE_W, H = RD_HEIGHT };
+static int dst_w = W;    /* the page, or for the hints alone the picture */
 typedef uint32_t Color;
 static Color* dst;
 static Color paper[W * H];
@@ -29,8 +30,8 @@ static Color mix(Color a, Color b, float amount) {
     return 0xff000000u | (rb & 0xff00ff) | (g & 0xff00);
 }
 static void pixel(int x, int y, Color c, float alpha) {
-    if ((unsigned)x >= W || (unsigned)y >= H || alpha <= 0) return;
-    Color* p = dst + y * W + x;
+    if (x < 0 || x >= dst_w || (unsigned)y >= H || alpha <= 0) return;
+    Color* p = dst + y * dst_w + x;
     *p = alpha >= 1 ? c | 0xff000000u : mix(*p, c, alpha);
 }
 
@@ -651,7 +652,7 @@ static void icon(int x, int y, const ActionHint* hint, int w) {
     if (hint->shape == HINT_BUTTON) title(x, y, 13, 15, hint->label, white, white);
 }
 
-void setup_draw_hints(uint32_t* canvas, int center, int y, const ActionHint hints[MAX_ACTION_HINTS]) {
+static void draw_hints(uint32_t* canvas, int center, int y, const ActionHint hints[MAX_ACTION_HINTS]) {
     build_alphabet();
     dst = canvas;
     int keys[MAX_ACTION_HINTS], widths[MAX_ACTION_HINTS], n = 0, total = 0;
@@ -673,6 +674,12 @@ void setup_draw_hints(uint32_t* canvas, int center, int y, const ActionHint hint
     }
 }
 
+void setup_draw_hints(uint32_t* canvas, int center, int y, const ActionHint hints[MAX_ACTION_HINTS]) {
+    dst_w = RD_WIDTH;
+    draw_hints(canvas, center, y, hints);
+    dst_w = W;
+}
+
 void setup_draw(uint32_t* canvas, const SetupView* v, uint32_t ms) {
     if (!paper[0]) background();
     dst = canvas;
@@ -686,5 +693,5 @@ void setup_draw(uint32_t* canvas, const SetupView* v, uint32_t ms) {
     default: options(v, t); break;
     }
     help(v);
-    setup_draw_hints(canvas, 318, 441, v->hints);
+    draw_hints(canvas, 318, 441, v->hints);
 }

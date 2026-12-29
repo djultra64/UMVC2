@@ -10,8 +10,13 @@
 /* The game computes a 640 by 480 picture (RD_GAME_W); the canvas is 16:9, with that picture in the middle, RD_X0
    pixels in. rd.c adds RD_X0 to every x once, as a triangle is taken: the back ends only know the canvas */
 #define RD_GAME_W 640
+#ifdef MVC2_PICTURE_43     /* cmake -DMVC2_PICTURE_43=ON: the original 4:3 picture, nothing at its sides (RD_X0 is 0) */
+#define RD_WIDTH 640
+#else
 #define RD_WIDTH 854
+#endif
 #define RD_X0 ((RD_WIDTH - RD_GAME_W) / 2)
+#define RD_PAGE_W 854       /* pages always laid out for 16:9 (COLOR EDIT, Disc Setup): 4:3 shows them whole, smaller (page_fit.h) */
 #define RD_HEIGHT 480
 
 typedef struct {

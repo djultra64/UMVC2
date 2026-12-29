@@ -23,6 +23,7 @@
 #include "setup_discs.h"
 #include "setup_screen.h"
 #include "setup_view.h"
+#include "page_fit.h"
 
 #define YELLOW 0xFFFFE040u
 #define GREY 0xFFDFE7FFu
@@ -32,7 +33,7 @@
 
 enum { DO_NONE, DO_UP, DO_DOWN, DO_PAGE_UP, DO_PAGE_DOWN, DO_SELECT, DO_BACK, DO_DIALOG, DO_QUIT };
 
-static uint32_t canvas[RD_WIDTH * RD_HEIGHT];
+static uint32_t canvas[RD_PAGE_W * RD_HEIGHT];
 static SetupRow rows[MAX_ROWS];
 static int n_rows, sel, top;
 static int page, want;                  /* want: VFS_MVC2 or VFS_CVS2, the disc being chosen */
@@ -142,7 +143,16 @@ static void draw(void) {
     if (page != PAGE_COPY && page != PAGE_DONE) input_hint(&v.hints[n], pl, ACT_DISC_DIALOG, "DIALOG");
 #endif
     setup_draw(canvas, &v, (uint32_t)SDL_GetTicks());
+#if RD_WIDTH == RD_PAGE_W
     page_show_wide(canvas);
+#else
+    {
+        static uint32_t fit[RD_WIDTH * RD_HEIGHT];
+        page_fit(fit, RD_WIDTH, RD_HEIGHT, canvas, RD_PAGE_W, RD_HEIGHT, 0, RD_HEIGHT);
+        for (int i = 0; i < RD_WIDTH * RD_HEIGHT; i++) fit[i] |= 0xFF000000u;
+        page_show_wide(fit);
+    }
+#endif
 }
 
 /* ---- the lists ---- */
@@ -520,7 +530,7 @@ static void script_turn(void) {
             host_log("setup script: no row with %s", step + 5);
         }
     } else if (strncmp(step, "shot:", 5) == 0) {
-        SDL_Surface* s = SDL_CreateSurfaceFrom(RD_WIDTH, RD_HEIGHT, SDL_PIXELFORMAT_ARGB8888, canvas, RD_WIDTH * 4);
+        SDL_Surface* s = SDL_CreateSurfaceFrom(RD_PAGE_W, RD_HEIGHT, SDL_PIXELFORMAT_ARGB8888, canvas, RD_PAGE_W * 4);
         if (s != NULL) {
             SDL_SaveBMP(s, step + 5);
             SDL_DestroySurface(s);

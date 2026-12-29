@@ -65,9 +65,16 @@ extern int host_menu_entry( void ) ;
 /* The local menu has two rows of four, placed by nav_entry, in two gentle arcs (the top one an arch, the bottom one a
    bowl). Both rows share their columns. The disc's ovals (5.59 units wide) and cursor (6.14) are centered on their
    origins, so columns 7.2 units apart keep them clear, and the outer ones stay in the 854 wide picture. */
+#ifdef MVC2_PICTURE_43	/* closer together: the cursor's edge stays inside the 640 (12.9 units from the middle) */
+#define COL_OUT	9.45f
+#define COL_IN	3.15f
+#else
+#define COL_OUT	10.8f
+#define COL_IN	3.6f
+#endif
 static VEC3 grid_pos_tbl[2][4] = {
-	{ { -10.8f, 4.4f, -12.9f }, { -3.6f, 5.7f, -12.9f }, { 3.6f, 5.7f, -12.9f }, { 10.8f, 4.4f, -12.9f } },
-	{ { -10.8f, -4.4f, -12.9f }, { -3.6f, -5.7f, -12.9f }, { 3.6f, -5.7f, -12.9f }, { 10.8f, -4.4f, -12.9f } }
+	{ { -COL_OUT, 4.4f, -12.9f }, { -COL_IN, 5.7f, -12.9f }, { COL_IN, 5.7f, -12.9f }, { COL_OUT, 4.4f, -12.9f } },
+	{ { -COL_OUT, -4.4f, -12.9f }, { -COL_IN, -5.7f, -12.9f }, { COL_IN, -5.7f, -12.9f }, { COL_OUT, -4.4f, -12.9f } }
 } ;
 
 /* a mode's place in the rows, NULL when the local menu doesn't list it */
@@ -88,7 +95,7 @@ void host_oval_at( int entry, Float *x, Float *y )
 {
 	VEC3 *pos = grid_pos( entry ) ;
 
-	*x = 427.0f + pos->x * 320.0f / -pos->z ;
+	*x = PICTURE_MID + pos->x * 320.0f / -pos->z ;
 	*y = 240.0f - pos->y * 320.0f / -pos->z ;
 }
 
@@ -448,7 +455,11 @@ void dm0c_mark_move( PLAYER_WORK *w )
 #ifdef HOST_PORT
 	if( host_opt_on() ){	/* the game's logo, smaller, in the corner below the last oval of the bottom row */
 		w->scale.x = w->scale.y = 0.7f ;
+#ifdef MVC2_PICTURE_43
+		w->pos.x = 3.2f ;	/* the corner of the 640 */
+#else
 		w->pos.x = 7.6f ;
+#endif
 		w->pos.y = -2.8f ;
 	}
 #endif

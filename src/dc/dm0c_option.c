@@ -36,6 +36,7 @@ extern int obj_scale_max() ;	/* menu_obj_disp hands it the VEC3 itself */
 #endif
 extern void scr_2d_matrix_set( void ) ;
 #ifdef HOST_PORT
+#include "port_menu.h"
 extern void host_page_move( PLAYER_WORK *w ) ;
 extern void host_page_draw( PLAYER_WORK *w ) ;
 extern int host_opt_on( void ) ;
@@ -863,7 +864,7 @@ void option_game_set( void )
 /* where a row of the page is on the 854 by 480 picture, for the row the host draws */
 void host_game_row_at( int row, Float *x, Float *y )
 {
-	*x = 427.0f + headline_tbl[row].pos.x * 320.0f / 13.0f ;
+	*x = PICTURE_MID + headline_tbl[row].pos.x * 320.0f / 13.0f ;
 	*y = 240.0f - headline_tbl[row].pos.y * 320.0f / 13.0f ;
 }
 #endif

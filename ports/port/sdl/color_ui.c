@@ -29,7 +29,7 @@ static const char *const attacks[6] = {
     "LIGHT PUNCH", "HEAVY PUNCH", "ASSIST 1", "LIGHT KICK", "HEAVY KICK", "ASSIST 2"
 };
 
-enum { W = 2 * RD_WIDTH, H = 2 * RD_HEIGHT, THUMB = 76, FLOOR = 332 };
+enum { W = 2 * RD_PAGE_W, H = 2 * RD_HEIGHT, THUMB = 76, FLOOR = 332 };
 static uint32_t portraits[59][THUMB * THUMB];
 static signed char loaded[59];
 static ColorEditor edit;
@@ -79,8 +79,29 @@ int host_editor_move(void) {
     return sound;
 }
 
+/* The layer as the picture shows it. 4:3: a whole page smaller (rows: only those of the page from top to bottom), or the
+   match's notices (page 0), which are placed in the picture itself, as they are. */
+#if RD_WIDTH == RD_PAGE_W
+#define shown(page, top, bottom) layer
+#define OUT layer
+#else
+#include "page_fit.h"
+static uint32_t narrow[2 * RD_WIDTH * H];
+#define OUT narrow
+static const uint32_t *shown(int page, int top, int bottom) {
+    if (page) {
+        int high = 2 * RD_WIDTH * H / W, above = (H - high) / 2;
+        page_fit(narrow, 2 * RD_WIDTH, H, layer, W, H, bottom >= H ? 0 : above + top * high / H - 2,
+                 bottom >= H ? H : above + bottom * high / H + 3);
+    } else {
+        for (int y = 0; y < H; ++y) memcpy(narrow + y * 2 * RD_WIDTH, layer + y * W, 2 * RD_WIDTH * sizeof *layer);
+    }
+    return narrow;
+}
+#endif
+
 int color_layer_scale(const uint32_t *pixels) {
-    return pixels == layer ? 2 : 1;
+    return pixels == OUT ? 2 : 1;
 }
 
 /* Mix straight channels at 8-bit precision. */
@@ -372,15 +393,15 @@ static int shortcut(int action) {
 }
 
 static void footer(const Hint *hints, int count, const char *help) {
-    box(0, 428, RD_WIDTH, 52, 0xC70A0822);
+    box(0, 428, RD_PAGE_W, 52, 0xC70A0822);
     stripe(428, 2);
     label(427, 440, 795, 12, edit.notice ? GOLD : ICE, edit.notice ? edit.notice : help);
     int width = 0;
     for (int i = 0; i < count; ++i)
         width += icon_width(hints[i].action) + 7 + (int)type_width(13, hints[i].verb);
-    int gap = (RD_WIDTH - width) / count;
+    int gap = (RD_PAGE_W - width) / count;
     if (gap > 38) gap = 38;
-    int x = (RD_WIDTH - width - gap * (count - 1)) / 2;
+    int x = (RD_PAGE_W - width - gap * (count - 1)) / 2;
     for (int i = 0; i < count; ++i) {
         int gw = icon_width(hints[i].action), tw = (int)type_width(13, hints[i].verb);
         icon(x + gw/2, 462, hints[i].action);
@@ -789,7 +810,7 @@ static const uint32_t *selection(void) {
             label(x + 172, 93, 158, 14, WHITE, "PICK AGAIN");
         }
     }
-    return layer;
+    return shown(0, 0, H);
 }
 
 const uint32_t *color_layer(void) {
@@ -816,6 +837,7 @@ const uint32_t *color_layer(void) {
         glyphs[i] = glyph;
     }
     int editing = edit.screen != COLOR_ROSTER && edit.screen != COLOR_LIST;
+    int whole = redraw;
     if (redraw) {
         focus.w = 0;
         backdrop(editing);
@@ -827,5 +849,6 @@ const uint32_t *color_layer(void) {
     }
     tick = (tick + 1) % 150;
     pulse();
-    return layer;
+    (void)whole;
+    return shown(1, whole ? 0 : 2 * focus.y - 24, whole ? H : focus.w ? 2 * (focus.y + focus.h) + 24 : 0);
 }

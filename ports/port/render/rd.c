@@ -706,7 +706,7 @@ void rd_strip(const RD_STATE* s, const RD_VTX* v, int n) {
     if (rd_discard) {
         return;
     }
-    if (fill_frames > 0 && fill_title && n >= 3 && n <= 64 && title_background(s, v, n, &left, &right)) {
+    if (RD_X0 != 0 && fill_frames > 0 && fill_title && n >= 3 && n <= 64 && title_background(s, v, n, &left, &right)) {
         RD_STATE scene = *s;
         RD_VTX wide[64];
         float scale = RD_WIDTH / (right - left);
@@ -731,7 +731,7 @@ void rd_strip(const RD_STATE* s, const RD_VTX* v, int n) {
     {
         static int again;
         float w, lo;
-        if (!again && n == 4 && wallpaper_tile(s, v, &w, &lo)) {
+        if (RD_X0 != 0 && !again && n == 4 && wallpaper_tile(s, v, &w, &lo)) {
             RD_VTX t[4];
             int k;
             again = 1;
@@ -763,7 +763,7 @@ void rd_strip(const RD_STATE* s, const RD_VTX* v, int n) {
            canvas's side (behind the bar, from its end past the cut), so that the ends don't show the wall through. The tiles go on above */
         static int band;
         float x0 = 1e30f, x1 = 1e30f, hi = -1e30f, y0 = 1e30f, y1 = -1e30f;
-        if (!band && n == 4 && s->tex == NULL && s->origin == RD_FRONT && s->list == 0) {
+        if (RD_X0 != 0 && !band && n == 4 && s->tex == NULL && s->origin == RD_FRONT && s->list == 0) {
             for (i = 0; i < 4; i++) {
                 y0 = v[i].y < y0 ? v[i].y : y0, y1 = v[i].y > y1 ? v[i].y : y1;
                 hi = v[i].x > hi ? v[i].x : hi;
@@ -795,7 +795,7 @@ void rd_strip(const RD_STATE* s, const RD_VTX* v, int n) {
     {
         static int mirrored;
         float lo, hi;
-        if (!mirrored && n == 4 && light_cover(s, v, &lo, &hi)) {
+        if (RD_X0 != 0 && !mirrored && n == 4 && light_cover(s, v, &lo, &hi)) {
             RD_VTX t[4];
             int k, i2;
             mirrored = 1;
@@ -817,7 +817,7 @@ void rd_strip(const RD_STATE* s, const RD_VTX* v, int n) {
             mirrored = 0;
         }
     }
-    if (fill_frames > 0 && !fill_title && s->list == 0 && s->tex != NULL && s->src == 1 && s->dst == 0 && n >= 3 && n <= 64 &&
+    if (RD_X0 != 0 && fill_frames > 0 && !fill_title && s->list == 0 && s->tex != NULL && s->src == 1 && s->dst == 0 && n >= 3 && n <= 64 &&
         s->fog == 0 && rd_clip_lo < -1e29f && rd_clip_hi > 1e29f) {
         if (scenery_wide(v, n)) {
             RD_VTX t[64];

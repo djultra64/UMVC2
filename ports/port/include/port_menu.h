@@ -7,8 +7,20 @@
 /* The main menu's two rows of four have one entry the disc has no mode for. It is only a place on the menu: it never
    becomes Sys->home_mode. */
 enum { HOME_EXIT_GAME = 9 };
-/* OPTION MODE's pills, three columns by two rows: GAME OPTION, CONTROLS, VIDEO / SOUND, COLOR EDIT, EXIT */
+/* The picture's middle, and where the game's own 640 starts in it: 16:9, or the original 4:3 (cmake -DMVC2_PICTURE_43=ON) */
+#ifdef MVC2_PICTURE_43
+#define PICTURE_MID 320.0f
+#define PICTURE_X0 0.0f
+#else
+#define PICTURE_MID 427.0f
+#define PICTURE_X0 107.0f
+#endif
+/* OPTION MODE's pills, three columns by two rows (4:3: two by three): GAME OPTION, CONTROLS, VIDEO / SOUND, COLOR EDIT, EXIT */
+#ifdef MVC2_PICTURE_43
+enum { HOST_OPTION_PILLS = 6, HOST_OPTION_COLUMNS = 2 };
+#else
 enum { HOST_OPTION_PILLS = 6, HOST_OPTION_COLUMNS = 3 };
+#endif
 /* the game's OPTION state (Sys->r_no_4) of the host's first page, then of each page after it: OPT_CONTROLS, VIDEO,
    SOUND, NETWORK and the two players' keys (options_host.h), and then COLOR EDIT's */
 enum { HOST_PAGE_FIRST = 5, HOST_PAGE_SOUND = 2, HOST_PAGE_NETWORK = 3, HOST_PAGE_BIND1 = 4, HOST_COLOR_PAGE = 11 };

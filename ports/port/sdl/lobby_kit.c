@@ -28,7 +28,8 @@ static struct {
 static int ready;
 
 /* the field's places (the game's own models, put by dm0c_host_draw.c's host_kit_draw): the rectangles to take from the second frame */
-static const int field_box[2][4] = { { 228, 196, 614, 240 }, { 228, 279, 614, 317 } };
+#define AT(x) ((x) - 107 + RD_X0)    /* the pages' places are given for 854 by 480 */
+static const int field_box[2][4] = { { AT(228), 196, AT(614), 240 }, { AT(228), 279, AT(614), 317 } };
 
 /* ---- keeping the frames ---- */
 
@@ -159,6 +160,7 @@ void kit_window(uint32_t* canvas, int fields) {
 
 void kit_fill(uint32_t* canvas, int x0, int y0, int x1, int y1, uint32_t color) {
     int x, y;
+    x0 = AT(x0), x1 = AT(x1);
     for (y = y0 < 0 ? 0 : y0; y < y1 && y < RD_HEIGHT; y++) {
         for (x = x0 < 0 ? 0 : x0; x < x1 && x < RD_WIDTH; x++) {
             canvas[y * RD_WIDTH + x] = color;
@@ -182,6 +184,7 @@ float kit_text_w(float cap, const char* s) {
 void kit_text(uint32_t* canvas, int style, int align, float x, float y, float cap, float maxw, const char* s) {
     if (!ready || style < 0 || style >= KIT_STYLES) return;
     cap = type_fit(cap, maxw, s);
+    x = AT(x);
     if (align == KIT_MID) x -= type_width(cap, s) * .5f;
     type_draw(canvas, RD_WIDTH, RD_HEIGHT, 1.0f, x, y - cap * .5f, cap, &styles[style], s);
 }

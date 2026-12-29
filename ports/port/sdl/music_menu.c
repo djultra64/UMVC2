@@ -90,6 +90,12 @@ static const RD_TEXTURE *illustrations(void) {
 #endif
 }
 
+/* The page is laid out in 854 by 480. In 4:3 it is drawn together about the middle: places and widths, not heights */
+#define SQUEEZE (RD_X0 != 0 ? 1.0f : 0.775f)
+static float at_x(float x) {
+    return RD_WIDTH / 2 + (x - 427) * SQUEEZE;
+}
+
 static void picture(Canvas c, const RD_TEXTURE *atlas, int id, float x, float y) {
     RD_STATE state = {.list = RD_TRANS, .depth = RD_GEQUAL, .src = RD_SRC_ALPHA, .dst = RD_INV_SRC_ALPHA,
                       .shading = RD_MODULATE_ALPHA, .use_alpha = 1, .tex_alpha = 1, .bilinear = 1,
@@ -97,7 +103,7 @@ static void picture(Canvas c, const RD_TEXTURE *atlas, int id, float x, float y)
     RD_VTX v[4];
     for (int i = 0; i < 4; ++i) {
         float u = i == 1 || i == 2, down = i >= 2;
-        v[i] = (RD_VTX){x + c.dx - RD_X0 + u * 64, y + c.dy + (down - .5f) * 42, 1 / 11.4f,
+        v[i] = (RD_VTX){at_x(x) + c.dx - RD_X0 + u * 64 * SQUEEZE, y + c.dy + (down - .5f) * 42 * SQUEEZE, 1 / 11.4f,
                         (id % 6 * 160 + .5f + u * 159) / 1024, (id / 6 * 104 + .5f + down * 103) / 1024,
                         WHITE, 0};
     }
@@ -106,18 +112,19 @@ static void picture(Canvas c, const RD_TEXTURE *atlas, int id, float x, float y)
 
 static void caption(Canvas c, float x, float y, float cap, float width, unsigned color, const char *s) {
     TypeStyle style = {color, color, INK, cap >= 16 ? 2.0f : 1.4f};
-    cap = type_fit(cap, width, s);
-    type_put(x + c.dx - type_width(cap, s) / 2, y + c.dy - cap / 2, 11, 0, cap, &style, s);
+    cap = type_fit(cap, width * SQUEEZE, s);
+    type_put(at_x(x) + c.dx - type_width(cap, s) / 2, y + c.dy - cap / 2, 11, 0, cap, &style, s);
 }
 
 /* The disc's other alphabet keeps lowercase letters, numbers and underscores. */
 static void text(Canvas c, float x, float y, float cap, float width, unsigned color, const char *s) {
     float w = disc_type_width(DISC_TEXT, s) * cap / DISC_TEXT_CAP;
+    width *= SQUEEZE;
     if (w > width) {
         cap *= width / w;
         w = width;
     }
-    type_text_put(x + c.dx - w / 2, y + c.dy - cap * .5f, 11, cap, color, s);
+    type_text_put(at_x(x) + c.dx - w / 2, y + c.dy - cap * .5f, 11, cap, color, s);
 }
 
 static void strip(Canvas c, float x, float y, float width, float height, unsigned top, unsigned bottom) {
@@ -127,7 +134,7 @@ static void strip(Canvas c, float x, float y, float width, float height, unsigne
     for (int i = 0; i < 4; ++i) {
         int down = i >= 2;
         float right = i == 1 || i == 2;
-        v[i] = (RD_VTX){x + c.dx - RD_X0 + (right - .5f) * width + (down ? -4 : 4),
+        v[i] = (RD_VTX){at_x(x) + c.dx - RD_X0 + (right - .5f) * width * SQUEEZE + (down ? -4 : 4),
                         y + c.dy + (down - .5f) * height, 1 / 11.45f, 0, 0, down ? bottom : top, 0};
     }
     rd_quad(&state, v);

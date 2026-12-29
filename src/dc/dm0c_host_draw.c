@@ -106,8 +106,14 @@ void host_plate( int obj, Float cx, Float cy, Float sx, Float sy, Float zoff, Fl
 #define SLASH_COL	0xc1b9c5
 #define YELLOW		0xffe800
 #define BIND_IDLE	0xbbb7cd
-#define OX			107.0f	/* the pages are laid out in 854 by 480: the game's 640 by 480 starts at x 107 */
-#define MID			427.0f	/* center of the widescreen canvas */
+#define OX			PICTURE_X0	/* the pages are laid out on the picture: the game's 640 by 480 starts here */
+#define MID			PICTURE_MID	/* and its middle */
+#define AT( x )		( ( x ) - 107.0f + OX )	/* a place given in the 854 by 480 picture, at the same place of the game's 640 */
+#ifdef MVC2_PICTURE_43
+#define WIDE( wide, narrow )	( narrow )
+#else
+#define WIDE( wide, narrow )	( wide )
+#endif
 
 static TypeStyle host_style( Uint32 face, Uint32 edge, int width )
 {
@@ -336,7 +342,7 @@ static void host_help_at( Float cx, Float y, const char *line, Uint32 face, int 
 /* the Options pages' help, left of the middle */
 static void host_help( Float y, const char *line, Uint32 face, int kind )
 {
-	host_help_at( 307.0f, y, line, face, kind ) ;
+	host_help_at( AT( 307.0f ), y, line, face, kind ) ;
 }
 
 /* the keys' line for a row of a page */
@@ -356,8 +362,8 @@ static int host_keys( int page, int row, int n )
 /****************************************************************/
 static void host_title( int page )
 {
-	host_word_turn( 198.0f, 67.0f, 16.0f, 15.0f, host_opt_title( page ) ) ;
-	host_word_turn( 205.0f, 92.0f, 16.0f, 15.0f, page == HOST_PAGE_NETWORK ? "MODE" : "OPTION" ) ;
+	host_word_turn( AT( 198.0f ), 67.0f, 16.0f, 15.0f, host_opt_title( page ) ) ;
+	host_word_turn( AT( 205.0f ), 92.0f, 16.0f, 15.0f, page == HOST_PAGE_NETWORK ? "MODE" : "OPTION" ) ;
 }
 
 /****************************************************************/
@@ -391,7 +397,11 @@ static void host_root_draw( PLAYER_WORK *w )
 
 	/* the second row is staggered the other way, as the disc's pills are */
 	for( i = 0 ; i < PILLS ; i ++ ){
+#ifdef MVC2_PICTURE_43
+		host_pill( w, MID + 236.0f * ( i % 2 - 0.5f ) + ( i / 2 & 1 ? -14.0f : 14.0f ), 186.0f + 74.0f * ( i / 2 ), 214.0f, i == Sys->cnt_0, pill_hue[i], pill_name[i] ) ;
+#else
 		host_pill( w, MID + 248.0f * ( i % 3 - 1 ) + ( i / 3 ? -16.0f : 16.0f ), 226.0f + 92.0f * ( i / 3 ), 214.0f, i == Sys->cnt_0, pill_hue[i], pill_name[i] ) ;
+#endif
 	}
 	host_help( 419.0f, pill_help[Sys->cnt_0 % PILLS], WHITE, OPT_KEYS_OK ) ;
 }
@@ -402,8 +412,8 @@ static void host_root_draw( PLAYER_WORK *w )
 /* Each page's rows sit on a gentle arc, the middle one furthest left as on the disc's own pages: the middle row's heading at
    x, the rows' pitch, how far the first and last are pushed right, and the width of every heading's plate. */
 static const struct { Float y, pitch, x, bow, plate ; } layout[3] = {
-	{ 0, 0, 0, 0, 0 }, { 255.0f, 36.0f, 252.0f, 50.0f, 163.0f },
-	{ 236.0f, 56.0f, 275.0f, 26.0f, 163.0f }
+	{ 0, 0, 0, 0, 0 }, { 255.0f, 36.0f, WIDE( 252.0f, 112.0f ), WIDE( 50.0f, 24.0f ), 163.0f },
+	{ 236.0f, 56.0f, WIDE( 275.0f, 112.0f ), WIDE( 26.0f, 20.0f ), 163.0f }
 } ;
 /* the rainbow of the headings, bright enough for the plates' dark grey: cyan to yellow */
 static const Uint32 hue_tbl[7] = { 0x35e0ff, 0x6aa8ff, 0xa88cff, 0xe07cff, 0xff7ac8, 0xff9a6a, 0xffd24a } ;
@@ -530,21 +540,21 @@ static int host_field_draw( PLAYER_WORK *w )
 	Float cx ;
 
 	if( !host_opt_field( text, sizeof( text ), &cursor, msg, sizeof( msg ) ) ) return 0 ;
-	host_glass( 421.0f, 267.0f, 440.0f, 177.0f, 1.0f, 1.0f, 1.0f, 0 ) ;
+	host_glass( AT( 421.0f ), 267.0f, 440.0f, 177.0f, 1.0f, 1.0f, 1.0f, 0 ) ;
 	zbase = 0.7f ;
-	host_word( 349.0f, 186.0f, 0xffdeff, 0x000000, 1, 12.0f, 150.0f, "CODE OR IP:PORT" ) ;	/* in the rail's gap, as PLAYER 1 sits in the key page's */
-	host_capsule( 237.0f, 605.0f, 255.0f, 36.0f, 1.0f ) ;
+	host_word( AT( 349.0f ), 186.0f, 0xffdeff, 0x000000, 1, 12.0f, 150.0f, "CODE OR IP:PORT" ) ;	/* in the rail's gap, as PLAYER 1 sits in the key page's */
+	host_capsule( AT( 237.0f ), AT( 605.0f ), 255.0f, 36.0f, 1.0f ) ;
 	len = strlen( text ) ;
 	one[1] = 0 ;
 	for( i = 0 ; i < len && i < 18 ; i ++ ){
 		one[0] = text[i] ;
-		host_word( 276.0f + 17.0f * i, 254.0f, 0x00eaff, 0x000000, 1, 15.0f, 16.0f, one ) ;
+		host_word( AT( 276.0f ) + 17.0f * i, 254.0f, 0x00eaff, 0x000000, 1, 15.0f, 16.0f, one ) ;
 	}
 	i = cursor >= 0 ? cursor : len ;
 	if( i > 17 ) i = 17 ;
-	cx = 276.0f + 17.0f * i ;
+	cx = AT( 276.0f ) + 17.0f * i ;
 	host_piece( 96, cx - 8.0f, 264.5f, cx + 8.0f, 267.5f, 0.03f, 1.0f, 0.9f, 0.0f, host_blink( w ) * 0.5f + 0.5f ) ;
-	if( msg[0] ) host_word( 421.0f, 302.0f, 0xff3050, 0x000000, 1, 12.0f, 400.0f, msg ) ;
+	if( msg[0] ) host_word( AT( 421.0f ), 302.0f, 0xff3050, 0x000000, 1, 12.0f, 400.0f, msg ) ;
 	zbase = 0.0f ;
 	return 1 ;
 }
@@ -558,7 +568,7 @@ static void host_online_draw( PLAYER_WORK *w )
 	const char *note, *hint ;
 
 	if( host_opt_capkind() == 2 ){
-		host_pill( w, 421.0f, 146.0f, 360.0f, 1, hue_tbl[2], host_opt_label( HOST_PAGE_NETWORK, 2 ) ) ;
+		host_pill( w, AT( 421.0f ), 146.0f, 360.0f, 1, hue_tbl[2], host_opt_label( HOST_PAGE_NETWORK, 2 ) ) ;
 		host_field_draw( w ) ;
 		host_help( 419.0f, "", WHITE, OPT_KEYS_FIELD ) ;
 		return ;
@@ -566,20 +576,20 @@ static void host_online_draw( PLAYER_WORK *w )
 	for( i = 0 ; i < 4 ; i ++ ){
 		int row = i < 3 ? i : n, exit = i == 3 ;
 
-		host_pill( w, 240.0f + ( i & 1 ? 12.0f : -12.0f ), 170.0f + 60.0f * i, 376.0f, cur == row || ( exit && cur >= n ),
+		host_pill( w, WIDE( 240.0f, 162.0f ) + ( i & 1 ? 12.0f : -12.0f ), 170.0f + 60.0f * i, WIDE( 376.0f, 270.0f ), cur == row || ( exit && cur >= n ),
 		           exit ? 0xff5050 : host_opt_off( HOST_PAGE_NETWORK, i ) ? 0x8a8f98 : hue_tbl[i],
 		           exit ? "EXIT" : host_opt_label( HOST_PAGE_NETWORK, i ) ) ;
 	}
-	host_glass( 633.0f, 240.0f, 364.0f, 214.0f, 1.0f, 0.75f, 1.0f, 0 ) ;
+	host_glass( WIDE( 633.0f, 472.0f ), 240.0f, WIDE( 364.0f, 316.0f ), 214.0f, 1.0f, 0.75f, 1.0f, 0 ) ;
 	zbase = 0.7f ;
-	host_word( 580.0f, 138.0f, 0xffcaff, 0x947996, 1, 13.0f, 110.0f, "CONNECTION" ) ;	/* in the rail's gap */
+	host_word( WIDE( 580.0f, 426.0f ), 138.0f, 0xffcaff, 0x947996, 1, 13.0f, 110.0f, "CONNECTION" ) ;	/* in the rail's gap */
 	for( i = 3 ; i < n ; i ++ ){
 		Float y = 171.0f + 65.0f * ( i - 3 ) ;
 		const char *value = host_opt_value( HOST_PAGE_NETWORK, i, buf, sizeof( buf ) ) ;
 
 		off = host_opt_off( HOST_PAGE_NETWORK, i ) ;
-		host_heading( w, 633.0f, y, cur == i, off, hue_tbl[i + 1], host_opt_label( HOST_PAGE_NETWORK, i ), 232.0f ) ;
-		if( value ) host_value( w, HOST_PAGE_NETWORK, i, 1, 1.12f, 633.0f, y + 32.0f, cur == i, off, value ) ;
+		host_heading( w, WIDE( 633.0f, 472.0f ), y, cur == i, off, hue_tbl[i + 1], host_opt_label( HOST_PAGE_NETWORK, i ), 232.0f ) ;
+		if( value ) host_value( w, HOST_PAGE_NETWORK, i, 1, WIDE( 1.12f, 1.0f ), WIDE( 633.0f, 472.0f ), y + 32.0f, cur == i, off, value ) ;
 	}
 	zbase = 0.0f ;
 	hint = cur < n ? host_opt_hint( HOST_PAGE_NETWORK, cur ) : "BACK TO THE MENU." ;
@@ -609,6 +619,8 @@ static void host_rows_draw( PLAYER_WORK *w, int page )
 		hw = layout[page].plate ;
 		{	/* a long label gets a wider plate, grown to the left so the values keep their column */
 			Float lw = strlen( host_opt_label( page, i ) ) * 17.0f, pw = lw > hw ? lw : hw ;
+
+			if( pw > WIDE( pw, 190.0f ) ) pw = 190.0f ;	/* 4:3: the picture's edge is near */
 
 			host_heading( w, x - ( pw - hw ) * 0.5f, y, sel, off, hue_tbl[hue % 7], host_opt_label( page, i ), pw ) ;
 		}
@@ -692,11 +704,11 @@ static void host_bind_draw( PLAYER_WORK *w, int page )
 	tr = pl ? 0.0f : 1.0f ;
 	tg = pl ? 1.0f : 0.75f ;
 	tb = 1.0f ;
-	host_glass( 273.0f, 282.0f, 300.0f, 282.0f, tr, tg, tb, pl ) ;
-	host_glass( 581.0f, 231.0f, 294.0f, 262.0f, tr, tg, tb, pl ) ;
+	host_glass( AT( 273.0f ), 282.0f, 300.0f, 282.0f, tr, tg, tb, pl ) ;
+	host_glass( AT( 581.0f ), 231.0f, 294.0f, 262.0f, tr, tg, tb, pl ) ;
 	sprintf( buf, "PLAYER %d", pl + 1 ) ;
-	host_word( 225.0f, 159.0f, pl ? 0x9ff8ff : 0xffcaff, 0x947996, 1, 14.0f, 120.0f, buf ) ;
-	host_word( 542.0f, 112.0f, pl ? 0x9ff8ff : 0xffcaff, 0x947996, 1, 14.0f, 120.0f, buf ) ;
+	host_word( AT( 225.0f ), 159.0f, pl ? 0x9ff8ff : 0xffcaff, 0x947996, 1, 14.0f, 120.0f, buf ) ;
+	host_word( AT( 542.0f ), 112.0f, pl ? 0x9ff8ff : 0xffcaff, 0x947996, 1, 14.0f, 120.0f, buf ) ;
 	slot = host_opt_slot() ;
 	press = host_opt_capkind() == 1 ;
 	/* twelve actions at a time, the cursor's; past the actions, the last of them */
@@ -704,8 +716,8 @@ static void host_bind_draw( PLAYER_WORK *w, int page )
 	for( i = first ; i < first + 12 && i < acts ; i ++ ){
 		sel = i == cur ;
 		at = i - first ;
-		if( at < 6 ){ x = 212.0f ; y = 182.0f + 23.0f * at ; }
-		else { x = 523.0f ; y = 135.0f + 23.0f * ( at - 6 ) ; }
+		if( at < 6 ){ x = AT( 212.0f ) ; y = 182.0f + 23.0f * at ; }
+		else { x = AT( 523.0f ) ; y = 135.0f + 23.0f * ( at - 6 ) ; }
 		name = host_opt_label( page, i ) ;
 		face = sel ? 0x00bfff : glass_hue[( at % 6 ) + 1] ;
 		edge = sel ? WHITE : EDGE_BIND ;
@@ -716,19 +728,19 @@ static void host_bind_draw( PLAYER_WORK *w, int page )
 	for( k = 0 ; k < 3 ; k ++ ){
 		y = 326.0f + 23.0f * k ;
 		sprintf( buf, "PAD %d", k + 1 ) ;
-		host_word( 202.0f, y, ( slot == k + 1 ? 0x00bfff : glass_hue[5 + k] ), EDGE_BIND, 1, 13.0f, 70.0f, buf ) ;
+		host_word( AT( 202.0f ), y, ( slot == k + 1 ? 0x00bfff : glass_hue[5 + k] ), EDGE_BIND, 1, 13.0f, 70.0f, buf ) ;
 		val = cur < acts ? host_opt_bindslot( page, cur, k + 1, dev, sizeof( dev ) ) : "-" ;
-		host_bind_value( w, 329.0f, y, 104.0f, slot == k + 1 && cur < acts, slot == k + 1 && cur < acts, slot == k + 1 && press, val ) ;
+		host_bind_value( w, AT( 329.0f ), y, 104.0f, slot == k + 1 && cur < acts, slot == k + 1 && cur < acts, slot == k + 1 && press, val ) ;
 	}
 	/* FAMILY, DEFAULT SETTINGS and EXIT */
 	sel = cur == acts ;
-	host_word( 493.0f, 275.0f, sel ? 0x00bfff : glass_hue[1], sel ? WHITE : EDGE_BIND, sel ? 2 : 1, 13.0f, 70.0f, host_opt_label( page, acts ) ) ;
+	host_word( AT( 493.0f ), 275.0f, sel ? 0x00bfff : glass_hue[1], sel ? WHITE : EDGE_BIND, sel ? 2 : 1, 13.0f, 70.0f, host_opt_label( page, acts ) ) ;
 	val = host_opt_value( page, acts, buf, sizeof( buf ) ) ;
-	host_bind_value( w, 625.0f, 275.0f, 150.0f, sel, sel, 0, val ? val : "-" ) ;
+	host_bind_value( w, AT( 625.0f ), 275.0f, 150.0f, sel, sel, 0, val ? val : "-" ) ;
 	sel = cur == acts + 1 ;
-	if( sel ) host_piece_at( 205, 582.0f, 300.0f, 180.0f, 14.0f, 0.0f, 1.0f, host_blink( w ) ) ;
-	host_word( 582.0f, 300.0f, sel ? WHITE : BIND_IDLE, 0x000000, 1, 13.0f, 170.0f, host_opt_label( page, acts + 1 ) ) ;
-	host_exit( w, 581.0f, 328.0f, cur >= n ) ;
+	if( sel ) host_piece_at( 205, AT( 582.0f ), 300.0f, 180.0f, 14.0f, 0.0f, 1.0f, host_blink( w ) ) ;
+	host_word( AT( 582.0f ), 300.0f, sel ? WHITE : BIND_IDLE, 0x000000, 1, 13.0f, 170.0f, host_opt_label( page, acts + 1 ) ) ;
+	host_exit( w, AT( 581.0f ), 328.0f, cur >= n ) ;
 	zbase = 0.0f ;
 	/* the help */
 	if( press ){
@@ -830,7 +842,7 @@ static void host_choices_draw( PLAYER_WORK *w, const MenuNav *nav )
 		}
 	}
 	host_description( 320.0f, choice[nav->choice].text[0], choice[nav->choice].text[1] ) ;
-	if( nav->mode == HOME_ARCADE ) host_points( 96.0f, 412.0f ) ;
+	if( nav->mode == HOME_ARCADE ) host_points( WIDE( 96.0f, 78.0f ), 412.0f ) ;
 }
 
 /* The disc's ovals and title are the root's (dm0c_menu.c). This adds the help, the question and a mode's page. */
@@ -863,11 +875,11 @@ static void host_mode_draw( PLAYER_WORK *w )
    two fields in it for kit 2; no rows, no text */
 static void host_kit_draw( int kit )
 {
-	host_glass( 421.0f, 267.0f, 440.0f, 177.0f, 1.0f, 1.0f, 1.0f, 0 ) ;
+	host_glass( AT( 421.0f ), 267.0f, 440.0f, 177.0f, 1.0f, 1.0f, 1.0f, 0 ) ;
 	if( kit >= 2 ){
 		zbase = 0.7f ;
-		host_capsule( 237.0f, 605.0f, 218.0f, 36.0f, 1.0f ) ;
-		host_capsule( 237.0f, 605.0f, 298.0f, 30.0f, 1.0f ) ;
+		host_capsule( AT( 237.0f ), AT( 605.0f ), 218.0f, 36.0f, 1.0f ) ;
+		host_capsule( AT( 237.0f ), AT( 605.0f ), 298.0f, 30.0f, 1.0f ) ;
 		zbase = 0.0f ;
 	}
 }
@@ -912,10 +924,10 @@ static void secret_line( Float x, Float y, const char *text )
 static void host_secret_menu( void )
 {
 	int sel = Sys->r_no_4 == 2 ;
-	host_word( 210.0f, 287.0f, sel ? WHITE : 0x74e8ff, 0x2727a8, 2, 13.0f, 110.0f, "RESET" ) ;
+	host_word( AT( 210.0f ), 287.0f, sel ? WHITE : 0x74e8ff, 0x2727a8, 2, 13.0f, 110.0f, "RESET" ) ;
 	if( sel ){
 		int confirm = Sys->r_no_3 == 8 ;
-		Float cx = confirm ? 428.0f : 500.0f ;
+		Float cx = confirm ? AT( 428.0f ) : AT( 500.0f ) ;
 		host_word( cx, 318.0f, YELLOW, 0, 2, 15.0f, confirm ? 223.0f : 375.0f,
 			confirm ? "Reset Secret Factor?" : "Reset Secret Factor" ) ;
 		secret_line( cx - 104.0f, 359.0f, "Relock all purchases and" ) ;
@@ -927,11 +939,11 @@ static void host_secret_menu( void )
 static void host_secret_help( PLAYER_WORK *msg )
 {
 	if( msg->id == SECRET_HELP_FIGHTER ){
-		secret_line( 443.0f, 381.0f, "Unlock this fighter for" ) ;
-		secret_line( 443.0f, 409.0f, "Ultimate mode." ) ;
+		secret_line( AT( 443.0f ), 381.0f, "Unlock this fighter for" ) ;
+		secret_line( AT( 443.0f ), 409.0f, "Ultimate mode." ) ;
 	} else if( msg->id == SECRET_HELP_COLOR ){
-		secret_line( 443.0f, 381.0f, "Unlock extra colors for" ) ;
-		secret_line( 443.0f, 409.0f, "this fighter." ) ;
+		secret_line( AT( 443.0f ), 381.0f, "Unlock extra colors for" ) ;
+		secret_line( AT( 443.0f ), 409.0f, "this fighter." ) ;
 	}
 }
 
@@ -946,7 +958,7 @@ static void host_secret_fighter( PLAYER_WORK *w )
 		if( f->art->icon ) f->art->icon( id, MID + unit * w->pos.x + option_w.adjust_x,
 				240.0f - unit * w->pos.y + option_w.adjust_y, -w->pos.z, 1.5f * unit * w->scale.x ) ;
 		if( !w->routine_0 ) return ;
-		cx = 576.0f ;
+		cx = AT( 576.0f ) ;
 		cy = vms_work.stage_ex_cnt ? 128.0f : 203.0f ;
 		host_word( cx, cy + 82.0f, WHITE, 0x3030b8, 1, 10.0f, 118.0f, "ULTIMATE" ) ;
 	}
@@ -987,9 +999,9 @@ void host_page_draw( PLAYER_WORK *w )
 	else {
 #ifdef __linux__
 		if( page == HOST_PAGE_SOUND && Sys->r_no_5 == MUSIC_BROWSE ){
-			host_word_turn( 198.0f, 67.0f, 16.0f, 15.0f, "CUSTOMIZE" ) ;
-			host_word_turn( 205.0f, 92.0f, 16.0f, 15.0f, "MUSIC" ) ;
-			host_glass( MID, 252.0f, 796.0f, 231.0f, 1.0f, 0.86f, 1.0f, 0 ) ;
+			host_word_turn( AT( 198.0f ), 67.0f, 16.0f, 15.0f, "CUSTOMIZE" ) ;
+			host_word_turn( AT( 205.0f ), 92.0f, 16.0f, 15.0f, "MUSIC" ) ;
+			host_glass( MID, 252.0f, WIDE( 796.0f, 620.0f ), 231.0f, 1.0f, 0.86f, 1.0f, 0 ) ;
 			host_music_draw( Sys->r_no_6, Sys->r_no_7, option_w.adjust_x, option_w.adjust_y ) ;
 			host_help( 419.0f, "", WHITE, OPT_KEYS_MUSIC ) ;
 			return ;

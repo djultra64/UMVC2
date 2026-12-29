@@ -147,6 +147,8 @@ and `MVC2_RDQUALITY` overrides that for one run:
 - `-DMVC2_RAM_BASE=0x0A000000` puts the game's RAM there instead of at 0x0C000000, for a machine that can't use that
   address. It must be a multiple of 64 KB and clear of 0x0C000000-0x0E000000.
 - `-DMVC2_RAM_SIZE=0x01000000` maps only the Dreamcast's 16 MB (the default is 32 MB).
+- `-DMVC2_PICTURE_43=ON` draws the original 640 by 480 picture in place of 854 by 480, for a 4:3 screen. The menus are
+  laid out closer together; COLOR EDIT and Disc Setup keep their 16:9 pages and are shown whole, smaller.
 - `-DMVC2_STAGE_DEBUG=ON` adds environment test aids for the 16:9 stages (`MVC2_SKIPTO=n` plays `MVC2_PRESS` up to frame n and then hands over to the player; `MVC2_TESTX` puts the fighters at given x from a
   given frame, so it changes the game's state; `MVC2_CAMLOG`, `MVC2_SKIP`, `MVC2_STAGEDUMP`, `MVC2_SIDEFILL=0`, `MVC2_BGMAGENTA`, ...;
   see `port/game/stage_wide.c` and `port/nl/nl_obj.c`; with a Capcom vs. SNK 2 (Japan) image in `mods/stages/` or named by

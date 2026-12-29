@@ -1488,12 +1488,13 @@ static int cropped(const RD_TRI* t) {
     return (t->v[0].y < lo && t->v[1].y < lo && t->v[2].y < lo) || (t->v[0].y > hi && t->v[1].y > hi && t->v[2].y > hi);
 }
 
-/* 0x4455C000: RD_WIDTH + 1.0f, 0x43F08000: RD_HEIGHT + 1.0f */
+/* 0x4455C000 (0x44204000 at 640): RD_WIDTH + 1.0f, 0x43F08000: RD_HEIGHT + 1.0f */
 static int unseen(const RD_TRI* t) {
+    const uint32_t right = RD_WIDTH == 640 ? 0x44204000u : 0x4455C000u;
     uint32_t x0 = zbits(t->v[0].x), x1 = zbits(t->v[1].x), x2 = zbits(t->v[2].x);
     uint32_t y0 = zbits(t->v[0].y), y1 = zbits(t->v[1].y), y2 = zbits(t->v[2].y);
     return (below_m1(x0) & below_m1(x1) & below_m1(x2)) | (below_m1(y0) & below_m1(y1) & below_m1(y2)) |
-           (above(x0, 0x4455C000u) & above(x1, 0x4455C000u) & above(x2, 0x4455C000u)) |
+           (above(x0, right) & above(x1, right) & above(x2, right)) |
            (above(y0, 0x43F08000u) & above(y1, 0x43F08000u) & above(y2, 0x43F08000u)) |
            (crop != 0 && cropped(t));
 }

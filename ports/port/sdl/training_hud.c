@@ -30,7 +30,7 @@ void host_training_publish(const TrainingView *frame)
 static void rect(int x, int y, int w, int h, uint32_t color)
 {
     for (int j = 0; j < h; j++)
-        for (int i = 0; i < w; i++)
+        for (int i = x < 0 ? -x : 0; i < w && x + i < W; i++)    /* the move list is wider than 4:3 */
             layer[(y + j) * W + x + i] = color;
 }
 
