@@ -222,6 +222,21 @@ The port saves your progress in `savegame.bin` and custom colors in `umvc2_color
 executable or AppImage, or in `RECOMPLAUNCHER_DATA` when set. The save keeps the earlier 128 KiB format used by Flycast.
 For first-launch migration and custom settings, see the [upgrade instructions](port/dist/PLAYING.md#upgrading).
 
+## Linux (32-bit ARM)
+
+For hard-float ARMv7 devices, and 64-bit ARM ones that can run 32-bit programs with an armhf set of libraries. There is
+no release of it. To cross-compile from this folder, with an armhf SDL3 in `SDL_PREFIX` and this toolchain file:
+
+    set(CMAKE_SYSTEM_NAME Linux)
+    set(CMAKE_SYSTEM_PROCESSOR arm)
+    set(CMAKE_C_COMPILER arm-linux-gnueabihf-gcc)
+    set(CMAKE_CXX_COMPILER arm-linux-gnueabihf-g++)
+
+    cmake -G Ninja -B build-arm -DCMAKE_TOOLCHAIN_FILE=armhf.cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=SDL_PREFIX
+    ninja -C build-arm umvc2
+
+The SDL_GPU renderer is slow or fails on some of these devices' Vulkan drivers: use `renderer = gl` in `umvc2.cfg`.
+
 ## Linux (32-bit x86)
 
 It's the same 32-bit (`i686`) build as on Windows, for a Steam Machine or any x86-64 system with 32-bit
