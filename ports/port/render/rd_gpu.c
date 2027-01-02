@@ -1478,7 +1478,9 @@ static int compare(const TREC* a, const TREC* b) {
     if (b->qlo > a->qhi + tol) {
         return -1;
     }
-    if (a->block || b->block) {
+    /* the front's triangles are tested at the centers of the game's pixels, so two of them share a pixel only where
+       they overlap themselves, not where their margins do. One of the front and another aren't told apart */
+    if (a->block != b->block) {
         return 2;
     }
     n = overlap(a, b, x, y);
@@ -2007,7 +2009,11 @@ static int build(float* zscale) {
             GVTX g;
             memset(&g, 0, sizeof g);
             g.x = cx[j], g.y = cy[j], g.q = 1.0f;
-            g.cf[2] = 16;       /* every pixel */
+            /* every pixel. The shader works out its edges all the same: those of a triangle far around the screen, for with
+               all its corners at 0 each pixel is on all three edges, and each takes the slow way of the nearest calls */
+            g.cf[2] = 16;
+            g.ab[0] = g.ab[1] = g.ab[3] = g.cf[0] = -4.0f * RD_WIDTH;
+            g.ab[2] = g.cf[1] = 12.0f * RD_WIDTH;
             for (i = 0; i < 3; i++) {
                 f[i] = b[i].z;
             }
